@@ -83,6 +83,22 @@ export default defineSchema({
   /* Broadcasts, each public from its `at`, so hints can be queued ahead. */
   transmissions: defineTable({ at: v.number(), text: v.string() }).index('by_at', ['at']),
 
+  /* Messages from the public contact form (survey.contact). */
+  inquiries: defineTable({
+    ref: v.string(),
+    at: v.number(),
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+    player: v.optional(v.string()),
+    subject: v.string(),
+    body: v.string(),
+    status: v.string(),
+    /* An answer written in the console (by hand or with AI). Not sent anywhere yet. */
+    reply: v.optional(v.string()),
+    repliedAt: v.optional(v.number()),
+    note: v.optional(v.string()),
+  }).index('by_status', ['status', 'at']),
+
   /* Field reports in the standard format (reportFormat.ts). */
   reports: defineTable({
     ref: v.string(),

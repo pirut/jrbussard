@@ -38,7 +38,7 @@ export default function Cases() {
       <Breadcrumb trail={[['Case Register']]} />
       <h1>Case Register</h1>
       <p className="cs-lead">
-        A case appears on the map once a participant has submitted its field code. Shaded squares mark cases on the
+        A case appears on the map once a participant has reached it. Shaded squares mark cases on the
         public list that no one has logged yet; each square contains one case location.
       </p>
       <figure className="cs-map">

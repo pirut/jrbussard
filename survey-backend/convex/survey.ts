@@ -1,21 +1,8 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from './_generated/server';
-import { AGENT_RE, agentKey, codeTail, parsePersonal, phraseHash, sameCode, tidyCode } from './code';
-import { clearance, declassify, getConfig, isOpen, SEASON_DEFAULT } from './content';
+import { AGENT_RE, agentKey, phraseHash } from './code';
+import { clearance, getConfig, isOpen, SEASON_DEFAULT, setConfig } from './content';
 import { hit } from './limits';
-
-function codeKey(): string | null {
-  const k = process.env.SURVEY_CODE_KEY;
-  return k && k.length >= 16 ? k : null;
-}
-
-function checkAgent(name: string): string {
-  const n = name.trim();
-  if (!AGENT_RE.test(n)) {
-    throw new ConvexError({ code: 'agent', message: 'Give your name as it appears in the game: 3 to 16 letters, digits or underscores.' });
-  }
-  return n;
-}
 
 /* The front page: totals, the newest logs and the broadcasts. */
 export const status = query({
@@ -143,69 +130,68 @@ export const agent = query({
 });
 
 /* Files a code or speaks a phrase. */
-export const file = mutation({
-  args: { agent: v.string(), code: v.string() },
+/* A release phrase from the Records page. Codes are never typed in: the
+   Survey mod logs finds itself (POST /find, see finds.ts). */
+export const phrase = mutation({
+  args: { phrase: v.string() },
   handler: async (ctx, args) => {
     const now = Date.now();
-    const name = checkAgent(args.agent);
-    const akey = agentKey(name);
-    const input = args.code.trim().slice(0, 200);
-    if (!input) throw new ConvexError({ code: 'empty', message: 'Nothing to file.' });
-    await hit(ctx, `file:${akey}`, 12, 60_000, now);
-    await hit(ctx, 'file:*', 600, 60_000, now);
-
-    // A personal code, or a fixed one.
-    let target = null;
-    const parsed = parsePersonal(input);
-    const key = codeKey();
-    if (parsed && key) {
-      const d = await ctx.db
-        .query('discrepancies')
-        .withIndex('by_key', (q) => q.eq('key', parsed.sid.toLowerCase()))
-        .unique();
-      if (d && sameCode(codeTail(key, d.sid, akey), parsed.tail)) target = d;
-    }
-    if (!target) {
-      target = await ctx.db
-        .query('discrepancies')
-        .withIndex('by_static_code', (q) => q.eq('staticCode', tidyCode(input)))
-        .first();
-    }
-
-    if (target) {
-      const t = target;
-      const already = await ctx.db
-        .query('finds')
-        .withIndex('by_key_agent', (q) => q.eq('key', t.key).eq('agent', akey))
-        .unique();
-      if (already) {
-        return { result: 'already' as const, sid: t.sid, title: t.title, rank: already.rank, opened: [] as string[] };
-      }
-      const rank = t.finds + 1;
-      await ctx.db.insert('finds', { key: t.key, agent: akey, at: now, rank });
-      await ctx.db.patch(t._id, {
-        finds: rank,
-        ...(rank === 1 ? { firstBy: akey, firstAt: now } : {}),
-      });
-      const a = await ctx.db.query('agents').withIndex('by_agent', (q) => q.eq('agent', akey)).unique();
-      if (a) await ctx.db.patch(a._id, { finds: a.finds + 1 });
-      else await ctx.db.insert('agents', { agent: akey, name, firstAt: now, finds: 1 });
-      const opened = await declassify(ctx, name, now, t.key);
-      return { result: 'filed' as const, sid: t.sid, title: t.title, rank, opened };
-    }
-
-    // A phrase.
+    const input = args.phrase.trim().slice(0, 200);
+    if (!input) throw new ConvexError({ code: 'empty', message: 'Enter a phrase.' });
+    await hit(ctx, 'phrase:*', 120, 60_000, now);
     const doc = await ctx.db
       .query('docs')
       .withIndex('by_phrase', (q) => q.eq('phraseHash', phraseHash(input)))
       .first();
-    if (doc) {
-      const first = doc.declassifiedAt === undefined;
-      if (first) await ctx.db.patch(doc._id, { declassifiedAt: now, declassifiedBy: name });
-      return { result: 'phrase' as const, slug: doc.slug, serial: doc.serial, title: doc.title, first, opened: first ? [doc.slug] : [] };
+    if (!doc) {
+      await hit(ctx, 'phrase-miss:*', 60, 60_000, now);
+      return { result: 'unknown' as const };
     }
+    const first = doc.declassifiedAt === undefined;
+    if (first) await ctx.db.patch(doc._id, { declassifiedAt: now, declassifiedBy: 'a participant' });
+    return { result: 'phrase' as const, slug: doc.slug, serial: doc.serial, title: doc.title, first };
+  },
+});
 
-    await hit(ctx, `miss:${akey}`, 6, 60_000, now);
-    return { result: 'unknown' as const };
+/* The public contact form. Read (and answered) in the operator console. */
+export const contact = mutation({
+  args: {
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+    player: v.optional(v.string()),
+    subject: v.string(),
+    body: v.string(),
+    trap: v.optional(v.string()),
+  },
+  handler: async (ctx, a) => {
+    const now = Date.now();
+    // A hidden field people never fill in; bots do. Pretend it worked.
+    if (a.trap) return { ok: true, ref: 'IN-000000' };
+    const subject = a.subject.trim();
+    const body = a.body.trim();
+    if (subject.length < 3 || subject.length > 150) throw new ConvexError({ code: 'subject', message: 'Give a subject of 3 to 150 characters.' });
+    if (body.length < 10 || body.length > 5000) throw new ConvexError({ code: 'body', message: 'Write 10 to 5,000 characters.' });
+    const email = a.email?.trim() || undefined;
+    if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      throw new ConvexError({ code: 'email', message: 'That email address doesn’t look right.' });
+    }
+    const player = a.player?.trim() || undefined;
+    if (player && !AGENT_RE.test(player)) throw new ConvexError({ code: 'player', message: 'Player names are 3 to 16 letters, digits or underscores.' });
+    await hit(ctx, 'contact:*', 30, 60_000, now);
+    await hit(ctx, `contact:${(email ?? player ?? 'anon').toLowerCase()}`, 3, 10 * 60_000, now);
+    const seq = (await getConfig<number>(ctx, 'inquirySeq', 0)) + 1;
+    await setConfig(ctx, 'inquirySeq', seq);
+    const ref = `IN-${String(seq).padStart(6, '0')}`;
+    await ctx.db.insert('inquiries', {
+      ref,
+      at: now,
+      name: a.name?.trim().slice(0, 100) || undefined,
+      email,
+      player,
+      subject,
+      body,
+      status: 'new',
+    });
+    return { ok: true, ref };
   },
 });

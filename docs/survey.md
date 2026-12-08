@@ -2,7 +2,7 @@
 
 `/survey` is the web side of **The Survey**, the Pirut Pack's alternate-reality
 game: points on Earth Platform's Earth ("discrepancies") that players find in
-the game, and a field office on this site where they file what they found.
+the game, and a field office on this site that the Survey mod reports finds to.
 
 This repository is public, so it holds **no answers**. Codes are made with a
 key that lives only in the private pack and on the Convex deployment; titles,
@@ -20,7 +20,7 @@ discrepancy; a "record" is an archive file.
 | `/survey` | Home: totals, notices (the transmissions, which appear from their date), recent register entries, participants by cases logged. |
 | `/survey/cases` | Case register: dot map of logged cases, shaded squares (`signal_deg`) around released cases nobody has logged, and a table. |
 | `/survey/records`, `/survey/records/<slug>` | Records that release for everyone on a find, a total, a date or a phrase. Withheld ones show how they release; hidden ones are not listed. |
-| `/survey/submit` | Player name + field code (or a release phrase). Takes `?code=` and `?agent=`. |
+| `/survey/contact` | Contact form. Messages land in the operator console (Correspondence), with a place to keep an answer. Nothing is emailed yet. |
 | `/survey/participants/<name>` | One player's entries. |
 | `/survey/about` | The program, with redacted history. The redaction bars carry no text. |
 | `/survey/list.json` | The remote list the Survey mod downloads (see below). |
@@ -28,7 +28,10 @@ discrepancy; a "record" is an archive file.
 | `POST /survey/api/report` | Field reports, straight from the game (see below). There is no web form. |
 | `/survey/admin` | The operator console (see below). Sign-in required. |
 
-Old addresses (`/file`, `/map`, `/archive`, `/agent/<name>`) redirect.
+Release phrases are entered at the bottom of `/survey/records`. Nobody types
+field codes into the site: the mod logs finds (see Finds below).
+
+Old addresses (`/submit`, `/file`, `/map`, `/archive`, `/agent/<name>`) redirect.
 
 There are no accounts. A player files under their in-game name; a personal
 code only files for the name it was made for, so a code copied from someone
@@ -45,12 +48,23 @@ The site reads codes in any case and forgives O/0 and I/L/1.
 Test vectors, key `test-key`: `001` + `Steve` → `001-XP2R-QM3A`;
 `alpha_2` + `Notch` → `alpha_2-90H9-C9X0`.
 
-A point's fixed `code` (from its datapack file, or `static_code` in
-`web.json`) also files it, for codes handed out some other way. Phrases are
-stored only as hashes.
+Phrases are stored only as hashes. Phrase entry is rate limited overall; a
+phrase could still be guessed from a dictionary, so use more than one word.
 
-Filing is rate limited per name and overall, so codes cannot be guessed. A
-phrase can be guessed from a dictionary at that rate, so use more than one word.
+## Finds
+
+When a player reaches a point, the Survey mod sends
+
+```
+POST https://www.jrbussard.com/survey/api/find
+{"format": 1, "player": "Steve", "code": "001-XP2R-QM3A"}
+```
+
+The backend checks the code against `SURVEY_CODE_KEY` for that player and logs
+the find (201 `{"ok":true,"result":"logged","id":"001","rank":1}`, or 200 with
+`"already"`; 400 for a wrong code or name, 429 when flooded). Wrong codes are
+rate limited per player. The key ships in the pack, so this keeps out typos and
+casual guessing, not a determined dataminer.
 
 ## Field reports
 

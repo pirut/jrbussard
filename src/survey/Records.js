@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { surveyApi } from './api';
+import { surveyApi, errorText } from './api';
 import { useTitle } from './useTitle';
 import Breadcrumb from './Breadcrumb';
 import { date } from './format';
@@ -60,6 +60,7 @@ export function Records() {
           </table>
         </div>
       )}
+      <PhraseForm />
     </section>
   );
 }
@@ -117,5 +118,57 @@ export function RecordPage() {
         <Link to="/survey/records">Back to Records</Link>
       </p>
     </article>
+  );
+}
+
+/* Some records are released by a phrase that appears in Commission material. */
+function PhraseForm() {
+  const release = useMutation(surveyApi.phrase);
+  const [phrase, setPhrase] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [r, setR] = useState(null);
+  const [error, setError] = useState('');
+  async function onSubmit(e) {
+    e.preventDefault();
+    if (!phrase.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    setR(null);
+    try {
+      const res = await release({ phrase });
+      setR(res);
+      if (res.result === 'phrase') setPhrase('');
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="cs-phrase" aria-labelledby="cs-phrase-h">
+      <h2 id="cs-phrase-h">Release by phrase</h2>
+      <p>Some records are released when their release phrase is entered here.</p>
+      <form onSubmit={onSubmit} className="cs-form cs-form--inline" noValidate>
+        <div className="cs-field">
+          <label htmlFor="cs-phrase">Release phrase</label>
+          <input id="cs-phrase" value={phrase} onChange={(e) => setPhrase(e.target.value)} maxLength={200} spellCheck={false} />
+        </div>
+        <button className="cs-btn" type="submit" disabled={!phrase.trim() || busy}>
+          {busy ? 'Checking…' : 'Submit'}
+        </button>
+      </form>
+      {error && <div className="cs-alert cs-alert--error" role="alert"><p>{error}</p></div>}
+      {r && r.result === 'phrase' && (
+        <div className="cs-alert cs-alert--success" role="status">
+          <p>
+            Record {r.serial} {r.first ? 'is now released' : 'was already released'}:{' '}
+            <Link to={`/survey/records/${r.slug}`}>{r.title}</Link>
+          </p>
+        </div>
+      )}
+      {r && r.result === 'unknown' && (
+        <div className="cs-alert cs-alert--error" role="status"><p>That phrase does not release any record.</p></div>
+      )}
+    </section>
   );
 }

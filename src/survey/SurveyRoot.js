@@ -1,6 +1,6 @@
 /* /survey/*: the web side of The Survey, the Pirut Pack's alternate-reality
    game, presented as the site of a fictional agency. Its own Convex client
-   (survey-backend), no accounts: players submit under their in-game name.
+   (survey-backend), no accounts: the Survey mod logs finds itself.
    Codes, phrases and record texts live only in the backend's database,
    loaded from the private pack, so this public repository holds no answers. */
 
@@ -10,7 +10,7 @@ import { ConvexProvider, ConvexReactClient } from 'convex/react';
 import './survey.css';
 import Seal from './Seal';
 import Home from './Home';
-import Submit from './Submit';
+import Contact from './Contact';
 import { Records, RecordPage } from './Records';
 import Cases from './Cases';
 import Participant from './Participant';
@@ -26,8 +26,8 @@ const NAV = [
   ['/survey', 'Home', true],
   ['/survey/cases', 'Case Register'],
   ['/survey/records', 'Records'],
-  ['/survey/submit', 'Submit a Code'],
   ['/survey/about', 'About'],
+  ['/survey/contact', 'Contact'],
 ];
 
 export function SurveyShell({ children }) {
@@ -72,6 +72,7 @@ export function SurveyShell({ children }) {
           </div>
           <nav aria-label="Footer">
             <Link to="/survey/about">About the Program</Link>
+            <Link to="/survey/contact">Contact</Link>
             <Link to="/survey/about#data">Data Handling</Link>
             <a href="/">jrbussard.com</a>
           </nav>
@@ -100,10 +101,6 @@ function OldRecord() {
   return <Navigate to={`/survey/records/${slug}`} replace />;
 }
 
-function KeepQuery({ to }) {
-  const { search } = useLocation();
-  return <Navigate to={to + search} replace />;
-}
 
 export default function SurveyRoot() {
   const { pathname } = useLocation();
@@ -131,12 +128,13 @@ export default function SurveyRoot() {
           <Route path="cases" element={<Cases />} />
           <Route path="records" element={<Records />} />
           <Route path="records/:slug" element={<RecordPage />} />
-          <Route path="submit" element={<Submit />} />
+          <Route path="contact" element={<Contact />} />
+          <Route path="submit" element={<Navigate to="/survey/records" replace />} />
           <Route path="report" element={<Navigate to="/survey/about#reports" replace />} />
           <Route path="participants/:name" element={<Participant />} />
           <Route path="about" element={<About />} />
           {/* Earlier addresses. */}
-          <Route path="file" element={<KeepQuery to="/survey/submit" />} />
+          <Route path="file" element={<Navigate to="/survey/records" replace />} />
           <Route path="map" element={<Navigate to="/survey/cases" replace />} />
           <Route path="archive" element={<Navigate to="/survey/records" replace />} />
           <Route path="archive/:slug" element={<OldRecord />} />
