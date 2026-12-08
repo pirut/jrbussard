@@ -16,3 +16,4 @@ convex/_generated
 
 # Home-screen icons for /nest (iOS needs PNG)
 !public/nest-icon-*.png
+!public/survey/*.png
