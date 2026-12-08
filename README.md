@@ -57,6 +57,15 @@ panels keep keyboard focus inside while open and return it when closed.
 Reduced-motion preferences stop the world's drift and shimmer. The page also
 carries a screen-reader-only copy of the same content.
 
+## The Survey
+
+`/survey` is the field office for The Survey, the alternate-reality game in my
+Minecraft pack: players find "discrepancies" on a full-size Earth, file the
+codes here under their in-game name, and open the archive together. It has its
+own Convex backend (`survey-backend/`) and serves the list of live points the
+mod downloads. Nothing secret is in this repository. See
+[`docs/survey.md`](docs/survey.md).
+
 ## The Arcade
 
 Six cabinets, all filled:

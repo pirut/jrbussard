@@ -1,0 +1,147 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { convexTest } from 'convex-test';
+import { createHmac, createHash } from 'node:crypto';
+import schema from '../convex/schema';
+import { api, internal } from '../convex/_generated/api';
+import { codeTail, hex, hmacSha256, parsePersonal, personalCode, phraseHash, sha256, utf8 } from '../convex/code';
+
+const modules = import.meta.glob('../convex/**/*.ts');
+const KEY = 'test-key-for-the-field-office';
+
+const content = {
+  season: 1,
+  discrepancies: [
+    { sid: '001', season: 1, released: true, entry: { id: '001', season: 1, lat: 37.7459, lon: -119.5332, kind: 'sign', payload: { text: ['x'] }, code: 'SECRET' }, lat: 37.7459, lon: -119.5332, title: 'The half dome', signalDeg: 10 },
+    { sid: '002', season: 1, released: false, entry: { id: '002', lat: 1, lon: 2, kind: 'sign', payload: { text: ['y'] } }, lat: 1, lon: 2, title: 'Unreleased', signalDeg: 0, staticCode: 'bad water' },
+  ],
+  docs: [
+    { slug: 'charter', serial: 'S-000', title: 'Charter', body: 'open', order: 0, hidden: false, unlock: { kind: 'open' as const } },
+    { slug: 'dome', serial: 'S-001', title: 'Dome', body: 'found', order: 1, hidden: false, unlock: { kind: 'find' as const, sid: '001' } },
+    { slug: 'two', serial: 'S-002', title: 'Two', body: 'two', order: 2, hidden: false, unlock: { kind: 'count' as const, n: 2 } },
+    { slug: 'secret', serial: 'S-003', title: 'Secret', body: 'shh', order: 3, hidden: true, unlock: { kind: 'phrase' as const, hash: phraseHash('Forty thousand kilometres') } },
+    { slug: 'later', serial: 'S-004', title: 'Later', body: 'soon', order: 4, hidden: false, unlock: { kind: 'date' as const, at: Date.UTC(2099, 0, 1) } },
+  ],
+  transmissions: [
+    { at: 0, text: 'past' },
+    { at: Date.UTC(2099, 0, 1), text: 'future' },
+  ],
+};
+
+describe('codes', () => {
+  it('sha256 and hmac match node', () => {
+    for (const s of ['', 'abc', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(200)]) {
+      expect(hex(sha256(utf8(s)))).toBe(createHash('sha256').update(s).digest('hex'));
+    }
+    const long = 'k'.repeat(100);
+    expect(hex(hmacSha256(utf8(long), utf8('m')))).toBe(createHmac('sha256', long).update('m').digest('hex'));
+    expect(hex(hmacSha256(utf8('key'), utf8('msg')))).toBe(createHmac('sha256', 'key').update('msg').digest('hex'));
+  });
+
+  it('makes the published test vector', () => {
+    // Kept in step with the Survey mod (mc-mods mods/survey) and docs/survey.md.
+    expect(personalCode('test-key', '001', 'Steve')).toBe(`001-${codeTail('test-key', '001', 'steve').slice(0, 4)}-${codeTail('test-key', '001', 'steve').slice(4)}`);
+    const mac = createHmac('sha256', 'test-key').update('survey/v1/001/steve').digest();
+    let bits = 0n;
+    for (let i = 0; i < 5; i++) bits = (bits << 8n) | BigInt(mac[i]);
+    let want = '';
+    for (let i = 7; i >= 0; i--) want += '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[Number((bits >> BigInt(i * 5)) & 31n)];
+    expect(codeTail('test-key', '001', 'Steve')).toBe(want);
+  });
+
+  it('reads codes leniently', () => {
+    expect(parsePersonal(' 001-abcd-efgh ')).toEqual({ sid: '001', tail: 'ABCDEFGH' });
+    expect(parsePersonal('001-0OIL-UUUU')).toEqual({ sid: '001', tail: '0011VVVV' });
+    expect(parsePersonal('a-b_c-ABCDEFGH')).toEqual({ sid: 'a-b_c', tail: 'ABCDEFGH' });
+    expect(parsePersonal('nonsense')).toBeNull();
+  });
+});
+
+describe('field office', () => {
+  beforeEach(() => {
+    vi.stubEnv('SURVEY_CODE_KEY', KEY);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  async function setup() {
+    const t = convexTest(schema, modules);
+    await t.mutation(internal.admin.importContent, content);
+    return t;
+  }
+
+  it('serves the list without codes or unreleased points', async () => {
+    const t = await setup();
+    const list = await t.query(internal.admin.list, {});
+    expect(list.format).toBe(1);
+    expect(list.discrepancies).toHaveLength(1);
+    expect(list.discrepancies[0]).not.toHaveProperty('code');
+    expect(JSON.stringify(list)).not.toContain('SECRET');
+    const res = await t.fetch('/list.json');
+    expect(res.status).toBe(200);
+    expect((await res.json()).discrepancies[0].id).toBe('001');
+  });
+
+  it('files a personal code once, only for its owner', async () => {
+    const t = await setup();
+    const code = personalCode(KEY, '001', 'Steve');
+    expect((await t.mutation(api.survey.file, { agent: 'Alex', code })).result).toBe('unknown');
+    const r = await t.mutation(api.survey.file, { agent: 'Steve', code: code.toLowerCase() });
+    expect(r).toMatchObject({ result: 'filed', sid: '001', rank: 1, opened: ['dome'] });
+    expect((await t.mutation(api.survey.file, { agent: 'STEVE', code })).result).toBe('already');
+    const alex = await t.mutation(api.survey.file, { agent: 'Alex', code: personalCode(KEY, '001', 'alex') });
+    expect(alex).toMatchObject({ result: 'filed', rank: 2, opened: [] });
+    const status = await t.query(api.survey.status, {});
+    expect(status).toMatchObject({ logged: 1, released: 1, agents: 2 });
+    expect(status.recent[0]).toMatchObject({ agent: 'Alex', sid: '001' });
+    expect(status.transmissions.map((x: { text: string }) => x.text)).toEqual(['past']);
+    const map = await t.query(api.survey.map, {});
+    expect(map.found[0]).toMatchObject({ sid: '001', firstBy: 'Steve', finds: 2 });
+  });
+
+  it('files fixed codes, opens files by count and by phrase', async () => {
+    const t = await setup();
+    await t.mutation(api.survey.file, { agent: 'Steve', code: personalCode(KEY, '001', 'Steve') });
+    let arc = await t.query(api.survey.archive, {});
+    expect(arc.find((d: { serial: string }) => d.serial === 'S-002')).toMatchObject({ open: false, title: null });
+    expect(arc.some((d: { serial: string }) => d.serial === 'S-003')).toBe(false);
+    expect(await t.query(api.survey.doc, { slug: 'two' })).toBeNull();
+    const fixed = await t.mutation(api.survey.file, { agent: 'Steve', code: 'Bad Water' });
+    expect(fixed).toMatchObject({ result: 'filed', sid: '002', opened: ['two'] });
+    expect((await t.query(api.survey.doc, { slug: 'two' }))?.body).toBe('two');
+    const ph = await t.mutation(api.survey.file, { agent: 'Alex', code: 'forty-thousand  KILOMETRES!' });
+    expect(ph).toMatchObject({ result: 'phrase', slug: 'secret', first: true });
+    arc = await t.query(api.survey.archive, {});
+    expect(arc.find((d: { serial: string }) => d.serial === 'S-003')).toMatchObject({ open: true, slug: 'secret' });
+    expect(arc.find((d: { serial: string }) => d.serial === 'S-004')).toMatchObject({ open: false });
+    const ledger = await t.query(api.survey.agent, { name: 'steve' });
+    expect(ledger?.finds.map((f: { sid: string }) => f.sid).sort()).toEqual(['001', '002']);
+  });
+
+  it('keeps finds across a re-import and opens files already earned', async () => {
+    const t = await setup();
+    await t.mutation(api.survey.file, { agent: 'Steve', code: personalCode(KEY, '001', 'Steve') });
+    const more = { ...content, docs: [...content.docs, { slug: 'late', serial: 'S-005', title: 'Late', body: 'l', order: 5, hidden: false, unlock: { kind: 'find' as const, sid: '001' } }] };
+    const r = await t.mutation(internal.admin.importContent, more);
+    expect(r.opened).toContain('late');
+    expect((await t.query(api.survey.map, {})).found).toHaveLength(1);
+    await t.mutation(internal.admin.forgetFind, { agent: 'steve', sid: '001' });
+    expect((await t.query(api.survey.map, {})).found).toHaveLength(0);
+  });
+
+  it('refuses bad names and floods', async () => {
+    const t = await setup();
+    await expect(t.mutation(api.survey.file, { agent: 'no spaces', code: 'x' })).rejects.toThrow();
+    for (let i = 0; i < 6; i++) await t.mutation(api.survey.file, { agent: 'Spam', code: `guess${i}` });
+    await expect(t.mutation(api.survey.file, { agent: 'Spam', code: 'guess7' })).rejects.toThrow(/busy/);
+  });
+
+  it('takes reports and drops bot ones', async () => {
+    const t = await setup();
+    await t.mutation(api.survey.report, { title: 'Sign floats', body: 'at 001', agent: 'Steve', source: 'bugcourier' });
+    await t.mutation(api.survey.report, { title: 'spam', body: 'spam', website: 'http://spam' });
+    const rows = await t.query(internal.admin.reports, {});
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ source: 'bugcourier', agent: 'Steve', status: 'new' });
+  });
+});

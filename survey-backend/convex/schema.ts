@@ -1,0 +1,89 @@
+import { defineSchema, defineTable } from 'convex/server';
+import { v } from 'convex/values';
+
+/* The Survey's field office. Everything secret (codes, phrases, dossiers)
+   is loaded at run time by `npm run import` from the private pack repo, so
+   none of it is in this public repository. */
+export default defineSchema({
+  /* One row per discrepancy, keyed by its id (`key` is the id lowercased). */
+  discrepancies: defineTable({
+    sid: v.string(),
+    key: v.string(),
+    season: v.number(),
+    /* Whether the remote list (/survey/list.json) carries it. */
+    released: v.boolean(),
+    /* The exact entry the Survey mod reads, minus `code`. */
+    entry: v.any(),
+    lat: v.number(),
+    lon: v.number(),
+    /* Shown on the map and the ledger once someone has logged it. */
+    title: v.string(),
+    /* While unfound, the map shows a box this many degrees across (0 = nothing). */
+    signalDeg: v.number(),
+    /* A fixed code that also files it, for codes found outside the game. */
+    staticCode: v.optional(v.string()),
+    finds: v.number(),
+    firstBy: v.optional(v.string()),
+    firstAt: v.optional(v.number()),
+  })
+    .index('by_key', ['key'])
+    .index('by_static_code', ['staticCode']),
+
+  finds: defineTable({
+    key: v.string(),
+    agent: v.string(),
+    at: v.number(),
+    rank: v.number(),
+  })
+    .index('by_key_agent', ['key', 'agent'])
+    .index('by_agent', ['agent', 'at'])
+    .index('by_at', ['at']),
+
+  agents: defineTable({
+    agent: v.string(),
+    name: v.string(),
+    firstAt: v.number(),
+    finds: v.number(),
+  }).index('by_agent', ['agent']),
+
+  /* The archive. `unlock` decides when a file is declassified for everyone. */
+  docs: defineTable({
+    slug: v.string(),
+    serial: v.string(),
+    title: v.string(),
+    body: v.string(),
+    order: v.number(),
+    hidden: v.boolean(),
+    hint: v.optional(v.string()),
+    unlock: v.union(
+      v.object({ kind: v.literal('open') }),
+      v.object({ kind: v.literal('find'), sid: v.string() }),
+      v.object({ kind: v.literal('count'), n: v.number() }),
+      v.object({ kind: v.literal('date'), at: v.number() }),
+      v.object({ kind: v.literal('phrase'), hash: v.string() }),
+    ),
+    phraseHash: v.optional(v.string()),
+    declassifiedAt: v.optional(v.number()),
+    declassifiedBy: v.optional(v.string()),
+  })
+    .index('by_slug', ['slug'])
+    .index('by_phrase', ['phraseHash']),
+
+  /* Broadcasts, each public from its `at`, so hints can be queued ahead. */
+  transmissions: defineTable({ at: v.number(), text: v.string() }).index('by_at', ['at']),
+
+  reports: defineTable({
+    at: v.number(),
+    title: v.string(),
+    body: v.string(),
+    agent: v.optional(v.string()),
+    contact: v.optional(v.string()),
+    source: v.string(),
+    status: v.string(),
+  }).index('by_status', ['status', 'at']),
+
+  config: defineTable({ name: v.string(), value: v.any() }).index('by_name', ['name']),
+
+  /* Fixed-window counters for rate limits. */
+  limits: defineTable({ key: v.string(), window: v.number(), count: v.number() }).index('by_key', ['key']),
+});

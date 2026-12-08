@@ -36,6 +36,14 @@
     ],
     "rewrites": [
         {
+            "source": "/survey/list.json",
+            "destination": "/api/survey-feed?feed=list.json"
+        },
+        {
+            "source": "/survey/status.json",
+            "destination": "/api/survey-feed?feed=status.json"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }
