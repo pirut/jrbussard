@@ -65,6 +65,8 @@ export default defineSchema({
     body: v.string(),
     order: v.number(),
     hidden: v.boolean(),
+    /* Never in the records list, even once open: reachable only by its address (/survey/records/<slug>). */
+    unlisted: v.optional(v.boolean()),
     hint: v.optional(v.string()),
     /* 'journal': a page of the field journal (/survey/journal), not an archive record. */
     kind: v.optional(v.literal('journal')),

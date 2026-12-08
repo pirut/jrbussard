@@ -42,6 +42,7 @@ export const importContent = internalMutation({
         body: v.string(),
         order: v.number(),
         hidden: v.boolean(),
+        unlisted: v.optional(v.boolean()),
         hint: v.optional(v.string()),
         kind: v.optional(v.literal('journal')),
         dated: v.optional(v.string()),
