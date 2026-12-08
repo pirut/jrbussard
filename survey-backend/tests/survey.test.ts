@@ -147,6 +147,25 @@ describe('field office', () => {
     expect(j[3]).toEqual({ serial: 'J-03', open: false, clearance: 'Received. Released Jan. 1, 2099.' });
   });
 
+  it('opens journal pages strictly in order', async () => {
+    const t = convexTest(schema, modules);
+    const page = (n: number, sid: string) => ({ slug: `p${n}`, serial: `J-0${n}`, title: `P${n}`, body: `b${n}`, order: n, hidden: false, kind: 'journal' as const, unlock: { kind: 'find' as const, sid } });
+    await t.mutation(internal.admin.importContent, {
+      ...content,
+      discrepancies: [...content.discrepancies, { sid: '003', season: 1, released: false, entry: { id: '003', lat: 3, lon: 4, kind: 'sign', payload: { text: ['z'] } }, lat: 3, lon: 4, title: 'Three', signalDeg: 0 }],
+      docs: [page(1, '001'), page(2, '002'), page(3, '003')],
+    });
+    const open = async () => (await t.query(api.survey.journal, {})).map((p: { open: boolean }) => p.open);
+    // Stumbling on 003 first opens nothing: its page waits for the one before.
+    await find(t, 'Steve', personalCode(KEY, '003', 'Steve'));
+    expect(await open()).toEqual([false, false, false]);
+    await find(t, 'Steve', personalCode(KEY, '001', 'Steve'));
+    expect(await open()).toEqual([true, false, false]);
+    // Logging 002 opens its page and, in the same pass, the 003 page already earned.
+    expect((await find(t, 'Alex', personalCode(KEY, '002', 'Alex'))).body).toMatchObject({ journal: 2 });
+    expect(await open()).toEqual([true, true, true]);
+  });
+
   it('keeps finds across a re-import and opens files already earned', async () => {
     const t = await setup();
     await find(t, 'Steve', personalCode(KEY, '001', 'Steve'));

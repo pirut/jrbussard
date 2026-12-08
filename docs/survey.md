@@ -72,7 +72,9 @@ casual guessing, not a determined dataminer.
 
 A record or journal page with `unlock: find <id>` opens for everyone when the
 case is logged (the same moment the mod grants the `survey:found`
-advancement). Season 1 progresses by discovery only, not by date. Two optional
+advancement). Journal pages open strictly in order: a page whose case is
+logged early waits until the page before it opens, then both open together.
+Season 1 progresses by discovery only, not by date. Two optional
 front-matter keys exist: `finders: <n>` needs that many different participants
 to have logged the case, and `not_before: <date>` holds an earned page until a
 date (season 1 uses neither). A notice in `web.json` can use `"find": "<id>"`

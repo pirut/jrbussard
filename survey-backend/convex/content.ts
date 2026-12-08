@@ -65,19 +65,37 @@ export async function loggedCount(ctx: QueryCtx): Promise<number> {
 export async function declassify(ctx: MutationCtx, by: string, now: number, sidKey: string | null) {
   const logged = await loggedCount(ctx);
   const docs = await ctx.db.query('docs').collect();
-  const finders = sidKey === null ? 0 : ((await ctx.db.query('discrepancies').withIndex('by_key', (q) => q.eq('key', sidKey)).unique())?.finds ?? 0);
+  const finds = new Map((await ctx.db.query('discrepancies').collect()).map((d) => [d.key, d.finds]));
   const opened: string[] = [];
+  const release = async (doc: Doc<'docs'>) => {
+    // Earned now, but a not-before date still holds it back until then.
+    const at = Math.max(now, doc.notBefore ?? 0);
+    await ctx.db.patch(doc._id, { declassifiedAt: at, declassifiedBy: by });
+    doc.declassifiedAt = at;
+    if (at <= now) opened.push(doc.slug);
+  };
+  const found = (doc: Doc<'docs'>) =>
+    doc.unlock.kind === 'find' && (finds.get(doc.unlock.sid.toLowerCase()) ?? 0) >= (doc.minFinders ?? 1);
+
+  // Records: on their case (the one just logged, or any already logged) or on a total.
   for (const doc of docs) {
-    if (doc.declassifiedAt !== undefined) continue;
+    if (doc.kind === 'journal' || doc.declassifiedAt !== undefined) continue;
     const u = doc.unlock;
     const earned =
-      (u.kind === 'find' && sidKey !== null && u.sid.toLowerCase() === sidKey && finders >= (doc.minFinders ?? 1)) ||
+      (u.kind === 'find' && (sidKey === null || u.sid.toLowerCase() === sidKey) && found(doc)) ||
       (u.kind === 'count' && logged >= u.n);
-    if (earned) {
-      // Earned now, but a not-before date still holds it back until then.
-      await ctx.db.patch(doc._id, { declassifiedAt: Math.max(now, doc.notBefore ?? 0), declassifiedBy: by });
-      if ((doc.notBefore ?? 0) <= now) opened.push(doc.slug);
-    }
+    if (earned) await release(doc);
+  }
+
+  // Journal pages cascade: a page opens on its own condition only once the page
+  // before it is open, so finding a later place early cannot skip ahead. When a
+  // page opens, the next one is checked again in the same pass.
+  const pages = docs.filter((d) => d.kind === 'journal').sort((a, b) => a.order - b.order || a.serial.localeCompare(b.serial));
+  for (const doc of pages) {
+    if (doc.declassifiedAt !== undefined || isOpen(doc, now)) continue;
+    const u = doc.unlock;
+    if (!(found(doc) || (u.kind === 'count' && logged >= u.n))) break;
+    await release(doc);
   }
   return opened;
 }
