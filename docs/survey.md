@@ -19,7 +19,7 @@ discrepancy; a "record" is an archive file.
 | --- | --- |
 | `/survey` | Home: totals, notices (the transmissions, which appear from their date), recent register entries, participants by cases logged. |
 | `/survey/cases` | Case register: dot map of logged cases, shaded squares (`signal_deg`) around released cases nobody has logged, and a table. |
-| `/survey/records`, `/survey/records/<slug>` | Records that release for everyone on a find, a total, a date or a phrase. Withheld ones show how they release; hidden ones are not listed until they open; unlisted ones (`unlisted: true`) are never listed and are reached only by their address, which a game book gives. |
+| `/survey/records`, `/survey/records/<slug>` | Records that release for everyone on a find, a total, a date or a phrase. A record is listed only once it is released; unlisted ones (`unlisted: true`) are never listed and are reached only by their address, which a game book gives. |
 | `/survey/journal` | Field journal: the Field Office 7 clerk's day book. One page per case, each released when its case is logged and pointing at the next case. Shut pages show as missing leaves without naming their case. |
 | `/survey/contact` | Contact form. Messages land in the operator console (Correspondence), with a place to keep an answer. Nothing is emailed yet. |
 | `/survey/participants/<name>` | One player's entries. |
