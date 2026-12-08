@@ -89,7 +89,8 @@ export default defineSchema({
     .index('by_phrase', ['phraseHash']),
 
   /* Broadcasts, each public from its `at`, so hints can be queued ahead. */
-  transmissions: defineTable({ at: v.number(), text: v.string() }).index('by_at', ['at']),
+  /* `sid` set: shown once that case is first logged, dated then (`at` unused). */
+  transmissions: defineTable({ at: v.number(), text: v.string(), sid: v.optional(v.string()) }).index('by_at', ['at']),
 
   /* Messages from the public contact form (survey.contact). */
   inquiries: defineTable({

@@ -50,7 +50,7 @@ describe('import script', () => {
     mkdirSync(dd, { recursive: true });
     writeFileSync(join(dd, '001.json'), JSON.stringify({ id: '001', season: 1, lat: 1, lon: 2, kind: 'sign', payload: { text: ['a'] }, code: 'FIXED' }));
     mkdirSync(join(pack, 'survey-web/archive'), { recursive: true });
-    writeFileSync(join(pack, 'survey-web/web.json'), JSON.stringify({ season: 2, discrepancies: { '001': { title: 'One', released: true, signal_deg: 10 } }, transmissions: [{ at: '2026-12-10T00:00:00Z', text: 'hi' }] }));
+    writeFileSync(join(pack, 'survey-web/web.json'), JSON.stringify({ season: 2, discrepancies: { '001': { title: 'One', released: true, signal_deg: 10 } }, transmissions: [{ at: '2026-12-10T00:00:00Z', text: 'hi' }, { find: '001', text: 'found' }] }));
     writeFileSync(join(pack, 'survey-web/archive/marrow-1.md'), '---\nserial: S-001\ntitle: Journal\nunlock: phrase bad water\nhidden: true\n---\n\nBody *here*.\n');
     mkdirSync(join(pack, 'survey-web/journal'), { recursive: true });
     writeFileSync(join(pack, 'survey-web/journal/01-eye.md'), '---\nserial: J-01\ntitle: The eye\nunlock: find 001\ndated: Entry 1\norder: 1\nfinders: 3\nnot_before: 2026-12-21\n---\n\nGo north.\n');
@@ -60,6 +60,7 @@ describe('import script', () => {
     expect(c.discrepancies[0]).toMatchObject({ sid: '001', released: true, title: 'One', signalDeg: 10, staticCode: 'FIXED' });
     expect(c.docs[0]).toMatchObject({ slug: 'marrow-1', serial: 'S-001', hidden: true, body: 'Body *here*.', unlock: { kind: 'phrase', hash: phraseHash('bad water') } });
     expect(c.transmissions[0].at).toBe(Date.UTC(2026, 11, 10));
+    expect(c.transmissions[1]).toEqual({ at: 0, text: 'found', sid: '001' });
     expect(() => script.parseDoc('---\nserial: x\ntitle: y\nunlock: count many\n---\n', 'bad.md')).toThrow(/unlock/);
   });
 });

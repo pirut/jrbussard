@@ -28,6 +28,7 @@ const content = {
   transmissions: [
     { at: 0, text: 'past' },
     { at: Date.UTC(2099, 0, 1), text: 'future' },
+    { at: 0, text: 'after the dome', sid: '001' },
   ],
 };
 
@@ -103,7 +104,7 @@ describe('field office', () => {
     const status = await t.query(api.survey.status, {});
     expect(status).toMatchObject({ logged: 1, released: 1, agents: 2 });
     expect(status.recent[0]).toMatchObject({ agent: 'Alex', sid: '001' });
-    expect(status.transmissions.map((x: { text: string }) => x.text)).toEqual(['past']);
+    expect(status.transmissions.map((x: { text: string }) => x.text)).toEqual(['after the dome', 'past']);
     const map = await t.query(api.survey.map, {});
     expect(map.found[0]).toMatchObject({ sid: '001', firstBy: 'Steve', finds: 2 });
     expect((await find(t, 'no spaces', code)).status).toBe(400);

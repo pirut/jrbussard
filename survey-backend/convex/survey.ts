@@ -14,11 +14,16 @@ export const status = query({
     const recent = await ctx.db.query('finds').withIndex('by_at').order('desc').take(12);
     const bySid = new Map(all.map((d) => [d.key, d]));
     const names = new Map(agents.map((a) => [a.agent, a.name]));
-    const tx = await ctx.db
-      .query('transmissions')
-      .withIndex('by_at', (q) => q.lte('at', now))
-      .order('desc')
-      .take(8);
+    // Dated notices from their time; notices tied to a case from its first find.
+    const tx: { at: number; text: string }[] = [];
+    for (const t of await ctx.db.query('transmissions').collect()) {
+      if (t.sid !== undefined) {
+        const d = bySid.get(t.sid.toLowerCase());
+        if (d && d.finds > 0 && d.firstAt !== undefined) tx.push({ at: d.firstAt, text: t.text });
+      } else if (t.at <= now) tx.push({ at: t.at, text: t.text });
+    }
+    tx.sort((a, b) => b.at - a.at);
+    tx.splice(8);
     return {
       season: await getConfig(ctx, 'season', SEASON_DEFAULT),
       logged: all.filter((d) => d.finds > 0).length,

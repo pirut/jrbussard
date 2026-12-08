@@ -50,7 +50,7 @@ export const importContent = internalMutation({
         unlock,
       }),
     ),
-    transmissions: v.optional(v.array(v.object({ at: v.number(), text: v.string() }))),
+    transmissions: v.optional(v.array(v.object({ at: v.number(), text: v.string(), sid: v.optional(v.string()) }))),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
