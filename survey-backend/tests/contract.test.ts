@@ -55,7 +55,7 @@ describe('import script', () => {
     mkdirSync(join(pack, 'survey-web/journal'), { recursive: true });
     writeFileSync(join(pack, 'survey-web/journal/01-eye.md'), '---\nserial: J-01\ntitle: The eye\nunlock: find 001\ndated: Entry 1\norder: 1\nfinders: 3\nnot_before: 2026-12-21\n---\n\nGo north.\n');
     const c = script.readPack(pack);
-    expect(c.docs.find((d) => d.slug === '01-eye')).toMatchObject({ kind: 'journal', hidden: false, dated: 'Entry 1', minFinders: 3, notBefore: Date.UTC(2026, 11, 21), unlock: { kind: 'find', sid: '001' } });
+    expect(c.docs.find((d: { slug: string }) => d.slug === '01-eye')).toMatchObject({ kind: 'journal', hidden: false, dated: 'Entry 1', minFinders: 3, notBefore: Date.UTC(2026, 11, 21), unlock: { kind: 'find', sid: '001' } });
     expect(c.season).toBe(2);
     expect(c.discrepancies[0]).toMatchObject({ sid: '001', released: true, title: 'One', signalDeg: 10, staticCode: 'FIXED' });
     expect(c.docs[0]).toMatchObject({ slug: 'marrow-1', serial: 'S-001', hidden: true, body: 'Body *here*.', unlock: { kind: 'phrase', hash: phraseHash('bad water') } });
