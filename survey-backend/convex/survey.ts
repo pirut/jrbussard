@@ -78,7 +78,7 @@ export const archive = query({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
-    const docs = await ctx.db.query('docs').collect();
+    const docs = (await ctx.db.query('docs').collect()).filter((d) => d.kind !== 'journal');
     return docs
       .sort((a, b) => a.order - b.order || a.serial.localeCompare(b.serial))
       .filter((d) => !d.hidden || isOpen(d, now))
@@ -109,6 +109,32 @@ export const doc = query({
       declassifiedAt: d.declassifiedAt ?? null,
       declassifiedBy: d.declassifiedBy ?? null,
     };
+  },
+});
+
+/* The field journal: every page in order. A shut page shows only its number and
+   what opens it, so the trail is visible but not readable ahead. */
+export const journal = query({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const pages = (await ctx.db.query('docs').collect()).filter((d) => d.kind === 'journal');
+    return pages
+      .sort((a, b) => a.order - b.order || a.serial.localeCompare(b.serial))
+      .map((d) => {
+        const open = isOpen(d, now);
+        return open
+          ? {
+              serial: d.serial,
+              open: true as const,
+              title: d.title,
+              dated: d.dated ?? null,
+              body: d.body,
+              openedAt: d.declassifiedAt ?? null,
+              openedBy: d.declassifiedBy ?? null,
+            }
+          : { serial: d.serial, open: false as const, clearance: clearance(d) };
+      });
   },
 });
 

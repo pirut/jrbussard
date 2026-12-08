@@ -15,6 +15,7 @@ import { Records, RecordPage } from './Records';
 import Cases from './Cases';
 import Participant from './Participant';
 import About from './About';
+import Journal from './Journal';
 
 /* The operator console has its own sign-in and client; see admin/AdminRoot.js. */
 const AdminRoot = lazy(() => import('./admin/AdminRoot'));
@@ -26,6 +27,7 @@ const NAV = [
   ['/survey', 'Home', true],
   ['/survey/cases', 'Case Register'],
   ['/survey/records', 'Records'],
+  ['/survey/journal', 'Field Journal'],
   ['/survey/about', 'About'],
   ['/survey/contact', 'Contact'],
 ];
@@ -128,6 +130,7 @@ export default function SurveyRoot() {
           <Route path="cases" element={<Cases />} />
           <Route path="records" element={<Records />} />
           <Route path="records/:slug" element={<RecordPage />} />
+          <Route path="journal" element={<Journal />} />
           <Route path="contact" element={<Contact />} />
           <Route path="submit" element={<Navigate to="/survey/records" replace />} />
           <Route path="report" element={<Navigate to="/survey/about#reports" replace />} />

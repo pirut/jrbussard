@@ -22,8 +22,8 @@ export default function Home() {
           <Link className="cs-btn" to="/survey/cases">
             View the case register
           </Link>
-          <Link className="cs-btn cs-btn--outline" to="/survey/about">
-            About the program
+          <Link className="cs-btn cs-btn--outline" to="/survey/journal">
+            Read the field journal
           </Link>
         </div>
       </section>

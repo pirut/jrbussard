@@ -66,6 +66,14 @@ export default defineSchema({
     order: v.number(),
     hidden: v.boolean(),
     hint: v.optional(v.string()),
+    /* 'journal': a page of the field journal (/survey/journal), not an archive record. */
+    kind: v.optional(v.literal('journal')),
+    /* Journal pages: the line shown above the page. */
+    dated: v.optional(v.string()),
+    /* A `find` unlock needs this many different participants to have logged the case (default 1). */
+    minFinders: v.optional(v.number()),
+    /* Nothing opens before this time, even once earned (paces the season). */
+    notBefore: v.optional(v.number()),
     unlock: v.union(
       v.object({ kind: v.literal('open') }),
       v.object({ kind: v.literal('find'), sid: v.string() }),

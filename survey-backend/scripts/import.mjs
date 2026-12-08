@@ -50,6 +50,17 @@ function walk(dir, out = []) {
 }
 
 /* `---` front matter with `key: value` lines, then the body. */
+function positive(s, file) {
+  if (!/^[1-9]\d{0,3}$/.test(s)) throw new Error(`${file}: finders must be a whole number from 1`);
+  return Number(s);
+}
+
+function when(s, file) {
+  const at = Date.parse(s);
+  if (Number.isNaN(at)) throw new Error(`${file}: not_before must be a date like 2026-12-25`);
+  return at;
+}
+
 export function parseDoc(text, file) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
   if (!m) throw new Error(`${file}: needs front matter between --- lines`);
@@ -80,6 +91,9 @@ export function parseDoc(text, file) {
     order: meta.order ? Number(meta.order) : 0,
     hidden: meta.hidden === 'true',
     ...(meta.hint ? { hint: meta.hint } : {}),
+    ...(meta.dated ? { dated: meta.dated } : {}),
+    ...(meta.finders ? { minFinders: positive(meta.finders, file) } : {}),
+    ...(meta.not_before ? { notBefore: when(meta.not_before, file) } : {}),
     unlock,
   };
 }
@@ -122,6 +136,15 @@ export function readPack(pack) {
         .sort()
         .map((n) => parseDoc(readFileSync(join(archiveDir, n), 'utf8'), join(archiveDir, n)))
     : [];
+  // The field journal: same file format, shown at /survey/journal instead of the archive.
+  const journalDir = join(webDir, 'journal');
+  if (existsSync(journalDir)) {
+    for (const n of readdirSync(journalDir).filter((n) => n.endsWith('.md')).sort()) {
+      const d = parseDoc(readFileSync(join(journalDir, n), 'utf8'), join(journalDir, n));
+      if (d.unlock.kind === 'phrase') throw new Error(`${n}: journal pages open on finds, counts or dates, not phrases`);
+      docs.push({ ...d, kind: 'journal', hidden: false });
+    }
+  }
   const transmissions = (web.transmissions || []).map((t) => {
     const at = Date.parse(t.at);
     if (Number.isNaN(at) || typeof t.text !== 'string') throw new Error(`bad transmission ${JSON.stringify(t)}`);
@@ -180,7 +203,8 @@ function main(argv) {
   const content = readPack(resolve(opt.pack));
   console.log(
     `${content.discrepancies.length} discrepancies (${content.discrepancies.filter((d) => d.released).length} released), ` +
-      `${content.docs.length} archive files, ${content.transmissions.length} transmissions, season ${content.season}`,
+      `${content.docs.filter((d) => d.kind !== 'journal').length} archive files, ` +
+      `${content.docs.filter((d) => d.kind === 'journal').length} journal pages, ${content.transmissions.length} transmissions, season ${content.season}`,
   );
   if (opt.dry) return;
   for (const b of batches(content)) console.log(run('admin:importContent', b, opt.prod));

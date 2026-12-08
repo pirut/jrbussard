@@ -35,6 +35,12 @@ export const log = internalMutation({
     if (a) await ctx.db.patch(a._id, { finds: a.finds + 1 });
     else await ctx.db.insert('agents', { agent: akey, name, firstAt: now, finds: 1 });
     const opened = await declassify(ctx, name, now, t.key);
-    return { result: 'logged' as const, id: t.sid, rank, opened: opened.length };
+    let journal = 0;
+    for (const slug of opened) {
+      const d = await ctx.db.query('docs').withIndex('by_slug', (q) => q.eq('slug', slug)).unique();
+      if (d?.kind === 'journal') journal++;
+    }
+    // opened: records and journal pages this find released; journal: how many of them are journal pages.
+    return { result: 'logged' as const, id: t.sid, rank, opened: opened.length, journal };
   },
 });

@@ -189,3 +189,32 @@ body:has(.cs) #root { height: auto; }
 .cs-phrase h2 { font-family: var(--serif); font-size: 1.25rem; margin: 0 0 0.5rem; }
 .cs-form--inline { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
 .cs-form--inline .cs-field { margin: 0; }
+
+/* Field journal (/survey/journal): pages of a clerk's day book on ruled paper. */
+.cs-jcount { color: var(--muted); font-size: 0.9rem; margin: 0 0 1rem; }
+.cs-journal { list-style: none; margin: 0 0 2rem; padding: 0; max-width: 46rem; }
+.cs-leaf {
+  position: relative;
+  margin: 0 0 1.5rem;
+  padding: 1.25rem 1.5rem 1rem 3.25rem;
+  background-color: #fbf8ef;
+  background-image:
+    linear-gradient(90deg, transparent 2.4rem, rgba(176, 58, 46, 0.45) 2.4rem, rgba(176, 58, 46, 0.45) calc(2.4rem + 1px), transparent calc(2.4rem + 1px)),
+    repeating-linear-gradient(180deg, transparent 0, transparent calc(1.75rem - 1px), rgba(40, 80, 140, 0.14) calc(1.75rem - 1px), rgba(40, 80, 140, 0.14) 1.75rem);
+  border: 1px solid #e2dccb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  color: #2a2620;
+}
+.cs-leaf__meta { display: flex; gap: 1rem; justify-content: space-between; font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: #7a7263; }
+.cs-leaf__title { font-family: Georgia, 'Times New Roman', serif; font-size: 1.35rem; font-weight: 400; margin: 0.35rem 0 0.5rem; border: 0; padding: 0; }
+.cs-leaf__body { font-family: Georgia, 'Times New Roman', serif; font-size: 1.05rem; line-height: 1.75rem; }
+.cs-leaf__body p { margin: 0 0 1.75rem; }
+.cs-leaf__body p:last-child { margin-bottom: 0.5rem; }
+.cs-leaf__foot { font-size: 0.8rem; color: #7a7263; margin: 0.75rem 0 0; }
+.cs-leaf--missing { background: repeating-linear-gradient(135deg, #f4f2ec 0, #f4f2ec 10px, #efece4 10px, #efece4 20px); border-style: dashed; color: #6b665c; }
+.cs-leaf__gone { font-style: italic; margin: 0.5rem 0 0; }
+@media (max-width: 600px) {
+  .cs-leaf { padding: 1rem 1rem 0.75rem 2.25rem; background-image:
+    linear-gradient(90deg, transparent 1.6rem, rgba(176, 58, 46, 0.45) 1.6rem, rgba(176, 58, 46, 0.45) calc(1.6rem + 1px), transparent calc(1.6rem + 1px)),
+    repeating-linear-gradient(180deg, transparent 0, transparent calc(1.75rem - 1px), rgba(40, 80, 140, 0.14) calc(1.75rem - 1px), rgba(40, 80, 140, 0.14) 1.75rem); }
+}

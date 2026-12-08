@@ -19,6 +19,10 @@ const content = {
     { slug: 'dome', serial: 'S-001', title: 'Dome', body: 'found', order: 1, hidden: false, unlock: { kind: 'find' as const, sid: '001' } },
     { slug: 'two', serial: 'S-002', title: 'Two', body: 'two', order: 2, hidden: false, unlock: { kind: 'count' as const, n: 2 } },
     { slug: 'secret', serial: 'S-003', title: 'Secret', body: 'shh', order: 3, hidden: true, unlock: { kind: 'phrase' as const, hash: phraseHash('Forty thousand kilometres') } },
+    { slug: 'j0', serial: 'J-00', title: 'Day book', body: 'start here', order: 0, hidden: false, kind: 'journal' as const, dated: 'Week one', unlock: { kind: 'open' as const } },
+    { slug: 'j1', serial: 'J-01', title: 'Under the eye', body: 'go north', order: 1, hidden: false, kind: 'journal' as const, unlock: { kind: 'find' as const, sid: '001' } },
+    { slug: 'j2', serial: 'J-02', title: 'Two of us', body: 'together', order: 2, hidden: false, kind: 'journal' as const, minFinders: 2, unlock: { kind: 'find' as const, sid: '001' } },
+    { slug: 'j3', serial: 'J-03', title: 'Not yet', body: 'wait', order: 3, hidden: false, kind: 'journal' as const, notBefore: Date.UTC(2099, 0, 1), unlock: { kind: 'find' as const, sid: '001' } },
     { slug: 'later', serial: 'S-004', title: 'Later', body: 'soon', order: 4, hidden: false, unlock: { kind: 'date' as const, at: Date.UTC(2099, 0, 1) } },
   ],
   transmissions: [
@@ -92,9 +96,10 @@ describe('field office', () => {
     const code = personalCode(KEY, '001', 'Steve');
     expect((await find(t, 'Alex', code)).status).toBe(400);
     const r = await find(t, 'Steve', code.toLowerCase());
-    expect(r).toMatchObject({ status: 201, body: { ok: true, result: 'logged', id: '001', rank: 1, opened: 1 } });
+    expect(r).toMatchObject({ status: 201, body: { ok: true, result: 'logged', id: '001', rank: 1, opened: 2, journal: 1 } });
+    // (Alex's find below opens the two-person journal page.)
     expect((await find(t, 'STEVE', code)).body.result).toBe('already');
-    expect((await find(t, 'Alex', personalCode(KEY, '001', 'alex'))).body).toMatchObject({ result: 'logged', rank: 2, opened: 0 });
+    expect((await find(t, 'Alex', personalCode(KEY, '001', 'alex'))).body).toMatchObject({ result: 'logged', rank: 2, opened: 1, journal: 1 });
     const status = await t.query(api.survey.status, {});
     expect(status).toMatchObject({ logged: 1, released: 1, agents: 2 });
     expect(status.recent[0]).toMatchObject({ agent: 'Alex', sid: '001' });
@@ -120,6 +125,25 @@ describe('field office', () => {
     expect(arc.find((d: { serial: string }) => d.serial === 'S-004')).toMatchObject({ open: false });
     const ledger = await t.query(api.survey.agent, { name: 'steve' });
     expect(ledger?.finds.map((f: { sid: string }) => f.sid)).toEqual(['001']);
+  });
+
+  it('opens journal pages on finds and keeps them out of the archive', async () => {
+    const t = await setup();
+    expect((await t.query(api.survey.archive, {})).some((d: { serial: string }) => d.serial.startsWith('J-'))).toBe(false);
+    let j = await t.query(api.survey.journal, {});
+    expect(j[0]).toEqual({ serial: 'J-00', open: true, title: 'Day book', dated: 'Week one', body: 'start here', openedAt: null, openedBy: null });
+    expect(j[1]).toEqual({ serial: 'J-01', open: false, clearance: 'Not yet received. Arrives when someone logs the case this page concerns.' });
+    expect(j[2]).toMatchObject({ open: false, clearance: expect.stringContaining('2 participants') });
+    expect(j[3]).toMatchObject({ open: false, clearance: expect.stringContaining('Not before Jan. 1, 2099') });
+    await find(t, 'Steve', personalCode(KEY, '001', 'Steve'));
+    j = await t.query(api.survey.journal, {});
+    expect(j[1]).toMatchObject({ serial: 'J-01', open: true, title: 'Under the eye', body: 'go north', openedBy: 'Steve' });
+    expect(j[2]).toMatchObject({ open: false });
+    // A second participant at the same case opens the two-person page, and earns the dated one early.
+    expect((await find(t, 'Alex', personalCode(KEY, '001', 'Alex'))).body).toMatchObject({ opened: 1, journal: 1 });
+    j = await t.query(api.survey.journal, {});
+    expect(j[2]).toMatchObject({ open: true, openedBy: 'Alex' });
+    expect(j[3]).toEqual({ serial: 'J-03', open: false, clearance: 'Received. Released Jan. 1, 2099.' });
   });
 
   it('keeps finds across a re-import and opens files already earned', async () => {
