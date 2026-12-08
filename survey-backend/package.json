@@ -1,0 +1,14 @@
+{
+  "name": "survey-field-office-backend",
+  "private": true,
+  "scripts": {
+    "dev": "convex dev",
+    "deploy": "convex deploy",
+    "check": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "import": "node scripts/import.mjs"
+  },
+  "dependencies": {
+    "convex": "^1.42.3"
+  }
+}
