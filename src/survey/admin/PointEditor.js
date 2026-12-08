@@ -221,7 +221,7 @@ export default function PointEditor({ rows, row, anchor }) {
                         <VecInput value={entry.anchor_offset} onChange={(v) => setEntry({ anchor_offset: v })} />
                       </Field>
                     </div>
-                    <p className="op-hint">Built once {entry.anchor || 'that point'} is built in a world. A released point can only sit inside a released one.</p>
+                    <p className="op-hint">Built once {entry.anchor || 'that point'} is built in a world. A released point can only sit inside a released one. Keep the whole build between 112 blocks below and 79 above the first point’s base, or Earth won’t have it loaded.</p>
                   </>
                 ) : (
                   <>

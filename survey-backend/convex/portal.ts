@@ -11,7 +11,7 @@ import { ConvexError, v } from 'convex/values';
 import { mutation, query, QueryCtx } from './_generated/server';
 import type { Doc } from './_generated/dataModel';
 import { personalCode } from './code';
-import { anchorChain, checkEntry, EntryError } from './entryFormat';
+import { ANCHOR_Y, anchorChain, checkEntry, EntryError, yExtent } from './entryFormat';
 
 function adminEmails(): string[] {
   return (process.env.SURVEY_ADMIN_EMAILS ?? '')
@@ -131,6 +131,20 @@ export const save = mutation({
         throw e;
       }
       const anchor = rows.get(checked.anchor.toLowerCase())!;
+      // Height relative to the root point's base, through every anchor_offset on the way.
+      let dy = 0;
+      for (const k of chain.slice(0, -1)) {
+        const e = (k === key ? checked.entry : rows.get(k)!.entry) as Record<string, unknown>;
+        const off = e.anchor_offset;
+        if (Array.isArray(off)) dy += Number(off[1]) || 0;
+      }
+      const [lo, hi] = yExtent(checked.entry);
+      const root = rows.get(chain[chain.length - 1])!;
+      if (dy + lo < ANCHOR_Y[0] || dy + hi > ANCHOR_Y[1]) {
+        refuse(
+          `This build reaches y ${dy + lo} to ${dy + hi} from ${root.sid}'s base. Keep anchored builds between ${ANCHOR_Y[0]} and +${ANCHOR_Y[1]}: Earth only loads 96 blocks above and below a player.`,
+        );
+      }
       checked.entry.anchor = anchor.sid;
       if (lat === undefined) {
         const root = rows.get(chain[chain.length - 1])!;

@@ -27,6 +27,18 @@ export const SHAPES = ['box', 'cylinder', 'ring', 'sphere', 'dome', 'cone'] as c
 export const MODES = ['fill', 'carve', 'replace_solid'] as const;
 export const FACINGS = ['north', 'south', 'east', 'west'] as const;
 
+/* Blocks that fall when the block under them is missing. Decay on them leaves
+   holes that drop whole columns and lag the server. */
+const FALLING_RE = /^minecraft:(sand|red_sand|gravel|suspicious_sand|suspicious_gravel|[a-z_]+_concrete_powder|anvil|chipped_anvil|damaged_anvil|pointed_dripstone|scaffolding)(\[.*)?$/;
+export function fallingBlocks(block: unknown): string[] {
+  const names = Array.isArray(block) ? block.map((b) => (typeof b === 'string' ? b : (b as Json)?.block)) : [block];
+  return names.filter((n): n is string => typeof n === 'string' && FALLING_RE.test(n));
+}
+
+/* Anchored builds must stay where Earth loads cubes around a player standing
+   at the root point's base: 96 blocks up and down, less a margin. */
+export const ANCHOR_Y = [-112, 79] as const;
+
 const BLOCK_RE = /^[a-z0-9_.-]+:[a-z0-9_./-]+(\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*\])?$/;
 const BOOK_REF_RE = /^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
 
@@ -149,7 +161,11 @@ function checkStep(x: unknown, where: string): Json {
     }
     if (x.decay !== undefined) {
       const d = num(x.decay, `${where}.decay`, 0, 0.999);
-      if (d > 0) out.decay = d;
+      if (d > 0) {
+        const falling = fallingBlocks(out.block);
+        if (falling.length) fail(`${where}.decay`, `can't be used with ${falling.join(', ')}: holes under falling blocks drop whole columns and lag the server`);
+        out.decay = d;
+      }
     }
     if (x.fill_below !== undefined) {
       if (typeof x.fill_below !== 'boolean') fail(`${where}.fill_below`, 'must be true or false');
@@ -239,6 +255,33 @@ export function checkEntry(raw: unknown): Checked {
     lat: out.lat as number | undefined,
     lon: out.lon as number | undefined,
   };
+}
+
+/* The lowest and highest block y a point's build reaches, from its base. */
+export function yExtent(entry: Json): [number, number] {
+  let lo = 0;
+  let hi = 0;
+  const take = (a: number, b: number) => {
+    lo = Math.min(lo, a);
+    hi = Math.max(hi, b);
+  };
+  const steps = ((entry.payload as Json)?.steps as Json[]) ?? [];
+  for (const s of steps) {
+    const at = (v: unknown) => (Array.isArray(v) ? (v[1] as number) : 0);
+    if (s.shape !== undefined) {
+      const y = at(s.offset);
+      const r = typeof s.radius === 'number' ? s.radius : 0;
+      const h = typeof s.height === 'number' ? s.height : 1;
+      if (s.shape === 'box') take(y, y + ((s.size as number[])?.[1] ?? 1) - 1);
+      else if (s.shape === 'sphere') take(y, y + Math.ceil(2 * r));
+      else if (s.shape === 'dome') take(y, y + Math.ceil(r));
+      else take(Math.min(y, y + h), Math.max(y, y + h) - 1);
+      if (s.fill_below) lo = Math.min(lo, y - 64);
+    } else if (s.lectern !== undefined) take(at(s.lectern), at(s.lectern));
+    else if (s.shelf !== undefined) take(at(s.shelf), at(s.shelf));
+  }
+  if (Array.isArray(entry.find_offset)) take(entry.find_offset[1] as number, entry.find_offset[1] as number);
+  return [lo, hi];
 }
 
 /* Follows anchors from `sid` and returns the chain, or throws on a loop or a

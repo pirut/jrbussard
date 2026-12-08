@@ -175,7 +175,7 @@ export default function StepEditor({ step, index, count, onChange, onMove, onRem
             ) : null}
           </div>
           <div className="op-row">
-            <Field label="Decay" hint="Share of blocks left out, 0 to 0.99 (ruins)">
+            <Field label="Decay" hint="Share of blocks left out, 0 to 0.99 (ruins). Not on sand, gravel or other falling blocks.">
               <NumberInput value={step.decay} step={0.05} min={0} max={0.99} onChange={(v) => set({ decay: v })} />
             </Field>
             <label className="op-check">
