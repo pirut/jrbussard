@@ -12,6 +12,7 @@ import type * as admin from "../admin.js";
 import type * as code from "../code.js";
 import type * as content from "../content.js";
 import type * as entryFormat from "../entryFormat.js";
+import type * as finds from "../finds.js";
 import type * as http from "../http.js";
 import type * as limits from "../limits.js";
 import type * as portal from "../portal.js";
@@ -30,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   code: typeof code;
   content: typeof content;
   entryFormat: typeof entryFormat;
+  finds: typeof finds;
   http: typeof http;
   limits: typeof limits;
   portal: typeof portal;

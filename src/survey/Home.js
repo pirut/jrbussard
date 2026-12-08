@@ -15,12 +15,12 @@ export default function Home() {
         <h1>Discrepancy Research Program</h1>
         <p className="cs-lead">
           The Commission records locations where the terrain or structures on the ground differ from the reference
-          survey. Each such location is a case. Field participants who reach a case location receive a field code, and
-          the case is entered in the register when the code is submitted here.
+          survey. Each such location is a case. When a field participant reaches a case location, the survey issues a
+          field code and enters the case in the public register under that participant's name.
         </p>
         <div className="cs-hero__actions">
-          <Link className="cs-btn" to="/survey/submit">
-            Submit a field code
+          <Link className="cs-btn" to="/survey/cases">
+            View the case register
           </Link>
           <Link className="cs-btn cs-btn--outline" to="/survey/about">
             About the program

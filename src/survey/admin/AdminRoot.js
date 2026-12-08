@@ -13,6 +13,7 @@ import { useTitle } from '../useTitle';
 import PointList from './PointList';
 import PointEditor from './PointEditor';
 import Reports from './Reports';
+import Inbox from './Inbox';
 import './admin.css';
 
 const backendUrl = process.env.REACT_APP_SURVEY_CONVEX_URL;
@@ -117,6 +118,7 @@ function Console() {
       <nav className="op-nav" aria-label="Console">
         <NavLink to="/survey/admin" end>Points</NavLink>
         <NavLink to="/survey/admin/reports">Field reports</NavLink>
+        <NavLink to="/survey/admin/inbox">Correspondence</NavLink>
         <a href="/survey/list.json" target="_blank" rel="noreferrer">Public list</a>
       </nav>
       {rows === undefined ? (
@@ -127,6 +129,7 @@ function Console() {
           <Route path="new" element={<NewPoint rows={rows} />} />
           <Route path="points/:sid" element={<EditPoint rows={rows} />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="inbox" element={<Inbox />} />
           <Route path="*" element={<Message title="Not found" />} />
         </Routes>
       )}

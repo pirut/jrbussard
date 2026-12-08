@@ -48,6 +48,10 @@
             "destination": "/api/survey-feed?feed=report"
         },
         {
+            "source": "/survey/api/find",
+            "destination": "/api/survey-feed?feed=find"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }

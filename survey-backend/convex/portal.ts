@@ -271,3 +271,38 @@ export const setReportStatus = mutation({
     await ctx.db.patch(id, { status });
   },
 });
+
+/* Contact form messages. */
+export const inquiries = query({
+  args: { status: v.optional(v.string()) },
+  handler: async (ctx, { status }) => {
+    await requireOperator(ctx);
+    return await ctx.db
+      .query('inquiries')
+      .withIndex('by_status', (q) => q.eq('status', status ?? 'new'))
+      .order('desc')
+      .take(100);
+  },
+});
+
+/* Saves an answer (written by hand or drafted with AI) and moves the message
+   along. Nothing is emailed from here yet; the answer is kept with the message. */
+export const updateInquiry = mutation({
+  args: {
+    id: v.id('inquiries'),
+    status: v.optional(v.union(v.literal('new'), v.literal('read'), v.literal('answered'), v.literal('closed'))),
+    reply: v.optional(v.string()),
+    note: v.optional(v.string()),
+  },
+  handler: async (ctx, { id, status, reply, note }) => {
+    await requireOperator(ctx);
+    const row = await ctx.db.get(id);
+    if (!row) refuse('That message no longer exists.');
+    if ((reply ?? '').length > 10000 || (note ?? '').length > 5000) refuse('That is too long.');
+    await ctx.db.patch(id, {
+      ...(status ? { status } : {}),
+      ...(reply !== undefined ? { reply: reply.trim() || undefined, repliedAt: reply.trim() ? Date.now() : undefined } : {}),
+      ...(note !== undefined ? { note: note.trim() || undefined } : {}),
+    });
+  },
+});

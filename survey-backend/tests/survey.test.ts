@@ -82,45 +82,49 @@ describe('field office', () => {
     expect((await res.json()).discrepancies[0].id).toBe('001');
   });
 
-  it('files a personal code once, only for its owner', async () => {
+  async function find(t: ReturnType<typeof convexTest>, player: string, code: string) {
+    const res = await t.fetch('/find', { method: 'POST', body: JSON.stringify({ format: 1, player, code }) });
+    return { status: res.status, body: await res.json() };
+  }
+
+  it('logs a find from the mod once, only for its owner', async () => {
     const t = await setup();
     const code = personalCode(KEY, '001', 'Steve');
-    expect((await t.mutation(api.survey.file, { agent: 'Alex', code })).result).toBe('unknown');
-    const r = await t.mutation(api.survey.file, { agent: 'Steve', code: code.toLowerCase() });
-    expect(r).toMatchObject({ result: 'filed', sid: '001', rank: 1, opened: ['dome'] });
-    expect((await t.mutation(api.survey.file, { agent: 'STEVE', code })).result).toBe('already');
-    const alex = await t.mutation(api.survey.file, { agent: 'Alex', code: personalCode(KEY, '001', 'alex') });
-    expect(alex).toMatchObject({ result: 'filed', rank: 2, opened: [] });
+    expect((await find(t, 'Alex', code)).status).toBe(400);
+    const r = await find(t, 'Steve', code.toLowerCase());
+    expect(r).toMatchObject({ status: 201, body: { ok: true, result: 'logged', id: '001', rank: 1, opened: 1 } });
+    expect((await find(t, 'STEVE', code)).body.result).toBe('already');
+    expect((await find(t, 'Alex', personalCode(KEY, '001', 'alex'))).body).toMatchObject({ result: 'logged', rank: 2, opened: 0 });
     const status = await t.query(api.survey.status, {});
     expect(status).toMatchObject({ logged: 1, released: 1, agents: 2 });
     expect(status.recent[0]).toMatchObject({ agent: 'Alex', sid: '001' });
     expect(status.transmissions.map((x: { text: string }) => x.text)).toEqual(['past']);
     const map = await t.query(api.survey.map, {});
     expect(map.found[0]).toMatchObject({ sid: '001', firstBy: 'Steve', finds: 2 });
+    expect((await find(t, 'no spaces', code)).status).toBe(400);
+    expect((await t.fetch('/find', { method: 'POST', body: 'nope' })).status).toBe(400);
   });
 
-  it('files fixed codes, opens files by count and by phrase', async () => {
+  it('opens files by find and by phrase', async () => {
     const t = await setup();
-    await t.mutation(api.survey.file, { agent: 'Steve', code: personalCode(KEY, '001', 'Steve') });
     let arc = await t.query(api.survey.archive, {});
-    expect(arc.find((d: { serial: string }) => d.serial === 'S-002')).toMatchObject({ open: false, title: null });
+    expect(arc.find((d: { serial: string }) => d.serial === 'S-001')).toMatchObject({ open: false });
+    await find(t, 'Steve', personalCode(KEY, '001', 'Steve'));
+    expect((await t.query(api.survey.doc, { slug: 'dome' }))?.body).toBe('found');
     expect(arc.some((d: { serial: string }) => d.serial === 'S-003')).toBe(false);
-    expect(await t.query(api.survey.doc, { slug: 'two' })).toBeNull();
-    const fixed = await t.mutation(api.survey.file, { agent: 'Steve', code: 'Bad Water' });
-    expect(fixed).toMatchObject({ result: 'filed', sid: '002', opened: ['two'] });
-    expect((await t.query(api.survey.doc, { slug: 'two' }))?.body).toBe('two');
-    const ph = await t.mutation(api.survey.file, { agent: 'Alex', code: 'forty-thousand  KILOMETRES!' });
+    expect((await t.mutation(api.survey.phrase, { phrase: 'wrong words' })).result).toBe('unknown');
+    const ph = await t.mutation(api.survey.phrase, { phrase: 'forty-thousand  KILOMETRES!' });
     expect(ph).toMatchObject({ result: 'phrase', slug: 'secret', first: true });
     arc = await t.query(api.survey.archive, {});
     expect(arc.find((d: { serial: string }) => d.serial === 'S-003')).toMatchObject({ open: true, slug: 'secret' });
     expect(arc.find((d: { serial: string }) => d.serial === 'S-004')).toMatchObject({ open: false });
     const ledger = await t.query(api.survey.agent, { name: 'steve' });
-    expect(ledger?.finds.map((f: { sid: string }) => f.sid).sort()).toEqual(['001', '002']);
+    expect(ledger?.finds.map((f: { sid: string }) => f.sid)).toEqual(['001']);
   });
 
   it('keeps finds across a re-import and opens files already earned', async () => {
     const t = await setup();
-    await t.mutation(api.survey.file, { agent: 'Steve', code: personalCode(KEY, '001', 'Steve') });
+    await find(t, 'Steve', personalCode(KEY, '001', 'Steve'));
     const more = { ...content, docs: [...content.docs, { slug: 'late', serial: 'S-005', title: 'Late', body: 'l', order: 5, hidden: false, unlock: { kind: 'find' as const, sid: '001' } }] };
     const r = await t.mutation(internal.admin.importContent, more);
     expect(r.opened).toContain('late');
@@ -129,11 +133,26 @@ describe('field office', () => {
     expect((await t.query(api.survey.map, {})).found).toHaveLength(0);
   });
 
-  it('refuses bad names and floods', async () => {
+  it('refuses floods of wrong codes', async () => {
     const t = await setup();
-    await expect(t.mutation(api.survey.file, { agent: 'no spaces', code: 'x' })).rejects.toThrow();
-    for (let i = 0; i < 6; i++) await t.mutation(api.survey.file, { agent: 'Spam', code: `guess${i}` });
-    await expect(t.mutation(api.survey.file, { agent: 'Spam', code: 'guess7' })).rejects.toThrow(/busy/);
+    for (let i = 0; i < 10; i++) await find(t, 'Spam', `001-AAAA-AAA${i}`);
+    expect((await find(t, 'Spam', '001-AAAA-AAAX')).status).toBe(429);
+  });
+
+  it('takes contact messages for the console', async () => {
+    const t = await setup();
+    await expect(t.mutation(api.survey.contact, { subject: 'Hi', body: 'short' })).rejects.toThrow(/subject|characters/);
+    await expect(t.mutation(api.survey.contact, { subject: 'Question', body: 'What is the Commission?', email: 'not-an-email' })).rejects.toThrow(/email/);
+    const r = await t.mutation(api.survey.contact, { subject: 'Question', body: 'What is the Commission?', email: 'a@b.co', player: 'Steve' });
+    expect(r).toEqual({ ok: true, ref: 'IN-000001' });
+    expect(await t.mutation(api.survey.contact, { subject: 'Spam', body: 'buy things now please', trap: 'x' })).toEqual({ ok: true, ref: 'IN-000000' });
+    vi.stubEnv('SURVEY_ADMIN_EMAILS', 'ops@example.com');
+    const op = t.withIdentity({ subject: 'op', email: 'ops@example.com', emailVerified: true, issuer: 'test' });
+    await expect(t.query(api.portal.inquiries, {})).rejects.toThrow(/Sign in/);
+    const rows = await op.query(api.portal.inquiries, {});
+    expect(rows).toHaveLength(1);
+    await op.mutation(api.portal.updateInquiry, { id: rows[0]._id, status: 'answered', reply: 'We do not comment.' });
+    expect(await op.query(api.portal.inquiries, { status: 'answered' })).toMatchObject([{ reply: 'We do not comment.', ref: 'IN-000001' }]);
   });
 
   it('accepts direct submissions in the standard format', async () => {

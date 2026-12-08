@@ -4,6 +4,7 @@
      GET  /survey/list.json     the remote list the Survey mod reads
      GET  /survey/status.json   totals
      POST /survey/api/report    a field report in the standard format
+     POST /survey/api/find      the Survey mod logging a find
 
    The backend's HTTP URL comes from SURVEY_CONVEX_SITE_URL, or else from
    REACT_APP_SURVEY_CONVEX_URL with .convex.cloud turned into .convex.site. */
@@ -12,6 +13,7 @@ const ROUTES = {
   'list.json': { method: 'GET', path: '/list.json', cache: 'public, s-maxage=300, stale-while-revalidate=600' },
   'status.json': { method: 'GET', path: '/status.json', cache: 'public, s-maxage=60, stale-while-revalidate=120' },
   report: { method: 'POST', path: '/report', cache: 'no-store' },
+  find: { method: 'POST', path: '/find', cache: 'no-store' },
 };
 
 function siteUrl() {

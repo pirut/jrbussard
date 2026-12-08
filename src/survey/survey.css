@@ -177,3 +177,15 @@
   .cs-nav a { padding: 0.65rem 0.7rem; font-size: 0.88rem; }
   .cs-nav a:first-child { margin-left: -0.7rem; }
 }
+
+/* The site's body is fixed for the 3D pages; the survey is a normal scrolling page. */
+html:has(.cs), body:has(.cs) { overflow: auto; height: auto; }
+body:has(.cs) #root { height: auto; }
+
+.cs-field textarea { font: inherit; font-size: 1.05rem; padding: 0.55rem 0.65rem; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); width: 100%; max-width: 36rem; resize: vertical; }
+.cs-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.cs-small { font-size: 0.85rem; margin-top: 1.5rem; }
+.cs-phrase { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.cs-phrase h2 { font-family: var(--serif); font-size: 1.25rem; margin: 0 0 0.5rem; }
+.cs-form--inline { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
+.cs-form--inline .cs-field { margin: 0; }

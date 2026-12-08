@@ -44,7 +44,8 @@ export default function About() {
       </p>
       <p>
         A participant who reaches a case location receives a field code. The code is made for that participant's player
-        name and cannot be used by anyone else. Submitting it enters the case in the public register under that name.
+        name and cannot be used by anyone else. The survey enters the case in the public register under that name at the
+        same time.
       </p>
 
       <h2 id="organization">Organization</h2>

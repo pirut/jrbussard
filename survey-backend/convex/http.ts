@@ -50,6 +50,34 @@ http.route({
   }),
 });
 
+/* The Survey mod logs a find: {"format":1,"player":"Steve","code":"001-XXXX-XXXX"}.
+   The code proves the player reached the point (it is checked against the key). */
+http.route({
+  path: '/find',
+  method: 'POST',
+  handler: httpAction(async (ctx, req) => {
+    const text = await req.text();
+    if (text.length > 2000) return json({ ok: false, error: 'Too large.' }, 413);
+    let body: { player?: unknown; code?: unknown };
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return json({ ok: false, error: 'Send JSON.' }, 400);
+    }
+    if (typeof body.player !== 'string' || typeof body.code !== 'string') return json({ ok: false, error: 'Needs player and code.' }, 400);
+    try {
+      const r = await ctx.runMutation(internal.finds.log, { player: body.player, code: body.code });
+      if (r.result === 'logged' || r.result === 'already') return json({ ok: true, ...r }, r.result === 'logged' ? 201 : 200);
+      if (r.result === 'not-ready') return json({ ok: false, error: 'Not accepting finds yet.' }, 503);
+      return json({ ok: false, error: r.result === 'bad-player' ? 'Bad player name.' : 'Code does not match.' }, 400);
+    } catch (e) {
+      if (String(e).includes('busy')) return json({ ok: false, error: 'Slow down.' }, 429);
+      return json({ ok: false, error: 'Server error.' }, 500);
+    }
+  }),
+});
+http.route({ path: '/find', method: 'OPTIONS', handler: httpAction(async () => new Response(null, { status: 204, headers: cors })) });
+
 /* Direct submission of a field report in the standard format (format 1).
    Bug Courier's "post:" tracker sends here; so can anything else. */
 http.route({
