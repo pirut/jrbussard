@@ -128,6 +128,22 @@ describe('field office', () => {
     expect(ledger?.finds.map((f: { sid: string }) => f.sid)).toEqual(['001']);
   });
 
+  it('never lists unlisted files, but serves them by address once open', async () => {
+    const t = convexTest(schema, modules);
+    const extra = [
+      { slug: 'drawer', serial: 'X-1', title: 'Drawer', body: 'by address', order: 9, hidden: true, unlisted: true, unlock: { kind: 'open' as const } },
+      { slug: 'cellar', serial: 'X-2', title: 'Cellar', body: 'after the dome', order: 9, hidden: true, unlisted: true, unlock: { kind: 'find' as const, sid: '001' } },
+    ];
+    await t.mutation(internal.admin.importContent, { ...content, docs: [...content.docs, ...extra] });
+    const listed = (await t.query(api.survey.archive, {})).map((d: { serial: string }) => d.serial);
+    expect(listed).not.toContain('X-1');
+    expect((await t.query(api.survey.doc, { slug: 'drawer' }))?.body).toBe('by address');
+    expect(await t.query(api.survey.doc, { slug: 'cellar' })).toBeNull();
+    await find(t, 'Steve', personalCode(KEY, '001', 'Steve'));
+    expect((await t.query(api.survey.doc, { slug: 'cellar' }))?.body).toBe('after the dome');
+    expect((await t.query(api.survey.archive, {})).map((d: { serial: string }) => d.serial)).not.toContain('X-2');
+  });
+
   it('opens journal pages on finds and keeps them out of the archive', async () => {
     const t = await setup();
     expect((await t.query(api.survey.archive, {})).some((d: { serial: string }) => d.serial.startsWith('J-'))).toBe(false);
