@@ -1,7 +1,17 @@
-export function when(ms) {
+const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
+
+/* "Dec. 8, 2026" in UTC, the way the register prints dates. */
+export function date(ms) {
   if (!ms) return '';
   const d = new Date(ms);
-  return d.toISOString().slice(0, 16).replace('T', ' ') + 'Z';
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+
+/* "Dec. 8, 2026, 01:02 UTC" */
+export function dateTime(ms) {
+  if (!ms) return '';
+  const d = new Date(ms);
+  return `${date(ms)}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
 }
 
 export function ordinal(n) {
@@ -13,5 +23,5 @@ export function ordinal(n) {
 export function latLon(lat, lon) {
   const ns = lat >= 0 ? 'N' : 'S';
   const ew = lon >= 0 ? 'E' : 'W';
-  return `${Math.abs(lat).toFixed(4)} ${ns}  ${Math.abs(lon).toFixed(4)} ${ew}`;
+  return `${Math.abs(lat).toFixed(4)}° ${ns}, ${Math.abs(lon).toFixed(4)}° ${ew}`;
 }

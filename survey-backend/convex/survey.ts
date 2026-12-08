@@ -209,37 +209,3 @@ export const file = mutation({
     return { result: 'unknown' as const };
   },
 });
-
-/* A field report: from the site's form, or from Bug Courier in the game. */
-export const report = mutation({
-  args: {
-    title: v.string(),
-    body: v.string(),
-    agent: v.optional(v.string()),
-    contact: v.optional(v.string()),
-    source: v.optional(v.string()),
-    // Left empty by people; filled by bots that fill every field.
-    website: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const now = Date.now();
-    if (args.website) return { ok: true };
-    const title = args.title.trim().slice(0, 200);
-    const body = args.body.trim().slice(0, 20_000);
-    if (!title && !body) throw new ConvexError({ code: 'empty', message: 'The report is empty.' });
-    const agent = args.agent?.trim() ? checkAgent(args.agent) : undefined;
-    await hit(ctx, 'report:*', 30, 60_000, now);
-    if (agent) await hit(ctx, `report:${agentKey(agent)}`, 5, 600_000, now);
-    const source = args.source === 'bugcourier' ? 'bugcourier' : 'web';
-    await ctx.db.insert('reports', {
-      at: now,
-      title: title || '(untitled)',
-      body,
-      agent,
-      contact: args.contact?.trim().slice(0, 200) || undefined,
-      source,
-      status: 'new',
-    });
-    return { ok: true };
-  },
-});

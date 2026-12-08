@@ -1,11 +1,18 @@
-/* Serves the Survey backend's public feeds on the site's own domain:
-   /survey/list.json and /survey/status.json (see vercel.json). The Survey
-   mod reads the list from here, so the backend can move without a new jar.
+/* Serves the Survey backend's public endpoints on the site's own domain
+   (see vercel.json), so the backend can move without a new mod build:
+
+     GET  /survey/list.json     the remote list the Survey mod reads
+     GET  /survey/status.json   totals
+     POST /survey/api/report    a field report in the standard format
 
    The backend's HTTP URL comes from SURVEY_CONVEX_SITE_URL, or else from
    REACT_APP_SURVEY_CONVEX_URL with .convex.cloud turned into .convex.site. */
 
-const FEEDS = new Set(['list.json', 'status.json']);
+const ROUTES = {
+  'list.json': { method: 'GET', path: '/list.json', cache: 'public, s-maxage=300, stale-while-revalidate=600' },
+  'status.json': { method: 'GET', path: '/status.json', cache: 'public, s-maxage=60, stale-while-revalidate=120' },
+  report: { method: 'POST', path: '/report', cache: 'no-store' },
+};
 
 function siteUrl() {
   if (process.env.SURVEY_CONVEX_SITE_URL) return process.env.SURVEY_CONVEX_SITE_URL.replace(/\/$/, '');
@@ -14,26 +21,41 @@ function siteUrl() {
 }
 
 module.exports = async function handler(req, res) {
-  const feed = String((req.query && req.query.feed) || '');
   res.setHeader('Access-Control-Allow-Origin', '*');
-  if (!FEEDS.has(feed)) {
-    res.status(404).json({ error: 'no such feed' });
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  const route = ROUTES[String((req.query && req.query.feed) || '')];
+  if (!route) {
+    res.status(404).json({ ok: false, error: 'Not found.' });
+    return;
+  }
+  if (req.method !== route.method) {
+    res.setHeader('Allow', route.method);
+    res.status(405).json({ ok: false, error: `Use ${route.method}.` });
     return;
   }
   const base = siteUrl();
   if (!base) {
-    res.status(503).json({ error: 'the field office is not connected' });
+    res.status(503).json({ ok: false, error: 'Service unavailable.' });
     return;
   }
   try {
-    const upstream = await fetch(`${base}/${feed}`, { headers: { accept: 'application/json' } });
+    const init = { method: route.method, headers: { accept: 'application/json' } };
+    if (route.method === 'POST') {
+      init.headers['content-type'] = 'application/json';
+      init.body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
+    }
+    const upstream = await fetch(base + route.path, init);
     const text = await upstream.text();
     res.status(upstream.status);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    // The CDN keeps it for five minutes, so a server full of players costs one fetch.
-    res.setHeader('Cache-Control', upstream.ok ? 'public, s-maxage=300, stale-while-revalidate=600' : 'no-store');
+    res.setHeader('Cache-Control', upstream.ok ? route.cache : 'no-store');
     res.send(text);
   } catch {
-    res.status(502).json({ error: 'the field office did not answer' });
+    res.status(502).json({ ok: false, error: 'Service unavailable.' });
   }
 };

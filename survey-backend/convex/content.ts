@@ -26,13 +26,17 @@ export function clearance(doc: Doc<'docs'>): string {
   if (doc.hint) return doc.hint;
   switch (doc.unlock.kind) {
     case 'find':
-      return `Opens when discrepancy ${doc.unlock.sid} is logged.`;
+      return `Released when case ${doc.unlock.sid} is logged.`;
     case 'count':
-      return `Opens when ${doc.unlock.n} discrepancies have been logged.`;
+      return `Released when ${doc.unlock.n} cases have been logged.`;
     case 'date':
-      return `Opens ${new Date(doc.unlock.at).toISOString().slice(0, 10)}.`;
+      {
+      const d = new Date(doc.unlock.at);
+      const m = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'][d.getUTCMonth()];
+      return `Scheduled for release ${m} ${d.getUTCDate()}, ${d.getUTCFullYear()}.`;
+    }
     case 'phrase':
-      return 'Opens to a spoken word.';
+      return 'Released on submission of a release phrase.';
     default:
       return '';
   }

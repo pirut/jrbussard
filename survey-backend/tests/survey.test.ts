@@ -136,12 +136,25 @@ describe('field office', () => {
     await expect(t.mutation(api.survey.file, { agent: 'Spam', code: 'guess7' })).rejects.toThrow(/busy/);
   });
 
-  it('takes reports and drops bot ones', async () => {
+  it('accepts direct submissions in the standard format', async () => {
     const t = await setup();
-    await t.mutation(api.survey.report, { title: 'Sign floats', body: 'at 001', agent: 'Steve', source: 'bugcourier' });
-    await t.mutation(api.survey.report, { title: 'spam', body: 'spam', website: 'http://spam' });
+    const post = (body: unknown) => t.fetch('/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const ok = await post({
+      format: 1, type: 'observation', summary: 'Wrong sign', details: 'It points north.', source: 'bugcourier', player: 'Alex',
+      lat: 36.2, lon: -116.8, mod: { id: 'survey', version: '0.1.0' }, environment: { Minecraft: '1.21.1' },
+      attachments: [{ name: 'latest.log', text: 'x'.repeat(500_000) }],
+    });
+    expect(ok.status).toBe(201);
+    expect(await ok.json()).toEqual({ ok: true, ref: 'FR-000001' });
     const rows = await t.query(internal.admin.reports, {});
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ source: 'bugcourier', agent: 'Steve', status: 'new' });
+    expect(rows[0]).toMatchObject({ source: 'bugcourier', lat: 36.2, mod: { id: 'survey' }, environment: { Minecraft: '1.21.1' } });
+    expect(rows[0].attachments?.[0].text.length).toBe(400_000);
+    expect((await post({ format: 2, summary: 'x' })).status).toBe(400);
+    expect((await post({ summary: 'x', lat: 10 })).status).toBe(400);
+    expect((await post({ summary: '', details: '' })).status).toBe(400);
+    const second = await post({ summary: 'Second', player: 'Steve', case: '001', type: 'malfunction' });
+    expect(await second.json()).toEqual({ ok: true, ref: 'FR-000002' });
+    const bad = await t.fetch('/report', { method: 'POST', body: 'not json' });
+    expect(bad.status).toBe(400);
   });
 });

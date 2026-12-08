@@ -7,7 +7,7 @@ const Prayer = lazy(() => import('./prayer/PrayerRoot'));
 const Nest = lazy(() => import('./nest/NestRoot'));
 const nestElement = <Suspense fallback={<div role="status" style={{background:'#1a1418',color:'#f6ecd6',height:'100vh',display:'grid',placeItems:'center'}}>Opening the nest…</div>}><Nest /></Suspense>;
 const Survey = lazy(() => import('./survey/SurveyRoot'));
-const surveyElement = <Suspense fallback={<div role="status" style={{background:'#0d120f',color:'#9c9682',height:'100vh',display:'grid',placeItems:'center',fontFamily:'monospace'}}>Opening the field office…</div>}><Survey /></Suspense>;
+const surveyElement = <Suspense fallback={<div role="status" style={{background:'#fff',color:'#565c65',height:'100vh',display:'grid',placeItems:'center',fontFamily:'Helvetica, Arial, sans-serif'}}>Loading…</div>}><Survey /></Suspense>;
 const ContactPage = lazy(() => import('./contact/ContactPage'));
 const contactElement = <Suspense fallback={<div role="status" style={{background:'#101713',color:'#e8e6d3',height:'100vh'}} />}><ContactPage /></Suspense>;
 const prayerElement = <Suspense fallback={<div role="status" style={{background:'#faf8f3',color:'#284f43',height:'100%',display:'grid',placeItems:'center'}}>Opening Together…</div>}><Prayer /></Suspense>;

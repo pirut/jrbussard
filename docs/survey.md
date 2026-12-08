@@ -11,16 +11,23 @@ the archive and the transmissions are loaded from the private
 
 ## Pages
 
+The site is styled as the public site of a fictional agency, the Commission for
+the Survey of the Earth, running its Discrepancy Research Program. A "case" is a
+discrepancy; a "record" is an archive file.
+
 | Path | What it is |
 | --- | --- |
-| `/survey` | The desk: totals, the transmission feed (types itself out), the latest ledger entries, the most-finds board. |
-| `/survey/file` | Player name + code (or a phrase). Takes `?code=` and `?agent=` so a link can fill it. |
-| `/survey/archive`, `/survey/archive/<slug>` | Files that open for everyone when their condition is met: a find, a total, a date or a phrase. Shut ones show a redaction bar and how they open; hidden ones are not listed. |
-| `/survey/map` | Every logged point on a dot map, and faint squares (`signal_deg`) for released points nobody has found. |
-| `/survey/report` | Field reports, which only the operator reads. Bug Courier opens it as `?title=…&body=…&source=bugcourier`. |
-| `/survey/agent/<name>` | One player's ledger. |
+| `/survey` | Home: totals, notices (the transmissions, which appear from their date), recent register entries, participants by cases logged. |
+| `/survey/cases` | Case register: dot map of logged cases, shaded squares (`signal_deg`) around released cases nobody has logged, and a table. |
+| `/survey/records`, `/survey/records/<slug>` | Records that release for everyone on a find, a total, a date or a phrase. Withheld ones show how they release; hidden ones are not listed. |
+| `/survey/submit` | Player name + field code (or a release phrase). Takes `?code=` and `?agent=`. |
+| `/survey/participants/<name>` | One player's entries. |
+| `/survey/about` | The program, with redacted history. The redaction bars carry no text. |
 | `/survey/list.json` | The remote list the Survey mod downloads (see below). |
 | `/survey/status.json` | `{"format":1,"logged":n,"released":n}`. |
+| `POST /survey/api/report` | Field reports, straight from the game (see below). There is no web form. |
+
+Old addresses (`/file`, `/map`, `/archive`, `/agent/<name>`) redirect.
 
 There are no accounts. A player files under their in-game name; a personal
 code only files for the name it was made for, so a code copied from someone
@@ -43,6 +50,32 @@ stored only as hashes.
 
 Filing is rate limited per name and overall, so codes cannot be guessed. A
 phrase can be guessed from a dictionary at that rate, so use more than one word.
+
+## Field reports
+
+Reports come only from the game: Bug Courier's `post:` tracker sends them as JSON
+to `POST /survey/api/report` (a Vercel rewrite to the backend's `/report`). The
+Survey mod declares `post:https://www.jrbussard.com/survey/api/report` as its
+tracker. Anything else can send the same format.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `format` | number | 1. Anything else is refused. |
+| `type` | string | `observation`, `malfunction`, `website` or `other` (default `other`; Bug Courier sends `malfunction` unless a label names another type). |
+| `summary` | string | Up to 200 characters. `summary` or `details` is required. |
+| `details` | string | Up to 20,000 characters. |
+| `case` | string | Case id. |
+| `lat`, `lon` | number | Degrees, both or neither. |
+| `player` | string | Player name (Bug Courier sends it only if the player ticks the box). |
+| `source` | string | Sending tool, such as `bugcourier`. |
+| `mod` | object | `id`, `name`, `version`. |
+| `environment` | object | String pairs, up to 60. |
+| `labels` | array | Up to 10 strings. |
+| `attachments` | array | Up to 8 `{ name, text }`, 400 KB in total (the end of each file is kept). |
+
+Answers: `201 {"ok":true,"ref":"FR-000123"}`, or `400`/`413`/`429` with
+`{"ok":false,"error":"..."}`. Limits: 30 reports a minute overall, 5 per player
+name per 10 minutes. Read them with `npx convex run admin:reports --prod`.
 
 ## Remote list
 
@@ -82,7 +115,7 @@ after changing it.
 npm run survey:import -- --pack ../pirut-pack --prod     # after editing survey-web/ or the points
 cd survey-backend
 npx convex run admin:overview --prod                     # what is logged, what is open
-npx convex run admin:reports --prod                      # new field reports
+npx convex run admin:reports --prod                      # new field reports (FR- numbers)
 npx convex run admin:setReportStatus '{"id":"…","status":"done"}' --prod
 npx convex run admin:forgetFind '{"agent":"Name","sid":"001"}' --prod
 SURVEY_CODE_KEY=… node scripts/import.mjs --code 001 Name   # what that player's code is

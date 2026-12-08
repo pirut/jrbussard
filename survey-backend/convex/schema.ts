@@ -72,15 +72,27 @@ export default defineSchema({
   /* Broadcasts, each public from its `at`, so hints can be queued ahead. */
   transmissions: defineTable({ at: v.number(), text: v.string() }).index('by_at', ['at']),
 
+  /* Field reports in the standard format (reportFormat.ts). */
   reports: defineTable({
+    ref: v.string(),
     at: v.number(),
-    title: v.string(),
-    body: v.string(),
-    agent: v.optional(v.string()),
+    type: v.string(),
+    summary: v.string(),
+    details: v.string(),
+    case: v.optional(v.string()),
+    lat: v.optional(v.number()),
+    lon: v.optional(v.number()),
+    player: v.optional(v.string()),
     contact: v.optional(v.string()),
     source: v.string(),
+    mod: v.optional(v.object({ id: v.optional(v.string()), name: v.optional(v.string()), version: v.optional(v.string()) })),
+    environment: v.optional(v.record(v.string(), v.string())),
+    labels: v.optional(v.array(v.string())),
+    attachments: v.optional(v.array(v.object({ name: v.string(), text: v.string() }))),
     status: v.string(),
-  }).index('by_status', ['status', 'at']),
+  })
+    .index('by_status', ['status', 'at'])
+    .index('by_ref', ['ref']),
 
   config: defineTable({ name: v.string(), value: v.any() }).index('by_name', ['name']),
 

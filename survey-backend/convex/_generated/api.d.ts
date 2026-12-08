@@ -13,6 +13,8 @@ import type * as code from "../code.js";
 import type * as content from "../content.js";
 import type * as http from "../http.js";
 import type * as limits from "../limits.js";
+import type * as reportFormat from "../reportFormat.js";
+import type * as reports from "../reports.js";
 import type * as survey from "../survey.js";
 
 import type {
@@ -27,6 +29,8 @@ declare const fullApi: ApiFromModules<{
   content: typeof content;
   http: typeof http;
   limits: typeof limits;
+  reportFormat: typeof reportFormat;
+  reports: typeof reports;
   survey: typeof survey;
 }>;
 

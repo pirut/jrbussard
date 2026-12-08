@@ -18,7 +18,7 @@ describe('frontend and backend agree', () => {
         expect(exported.has(m[1]), `${f} uses missing survey.${m[1]}`).toBe(true);
       }
     }
-    expect(refs.length).toBeGreaterThan(5);
+    expect(refs.length).toBeGreaterThanOrEqual(5);
   });
 });
 

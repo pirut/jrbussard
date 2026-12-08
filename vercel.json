@@ -44,6 +44,10 @@
             "destination": "/api/survey-feed?feed=status.json"
         },
         {
+            "source": "/survey/api/report",
+            "destination": "/api/survey-feed?feed=report"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }

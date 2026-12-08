@@ -1,86 +1,112 @@
 /* /survey/*: the web side of The Survey, the Pirut Pack's alternate-reality
-   game. Its own Convex client (survey-backend), no accounts: a visitor files
-   under their in-game name. Every secret (codes, phrases, the files in the
-   archive) lives in the backend's database, loaded from the private pack, so
-   nothing in this public repository gives an answer away. */
+   game, presented as the site of a fictional agency. Its own Convex client
+   (survey-backend), no accounts: players submit under their in-game name.
+   Codes, phrases and record texts live only in the backend's database,
+   loaded from the private pack, so this public repository holds no answers. */
 
 import React, { useEffect } from 'react';
-import { Routes, Route, NavLink, Link } from 'react-router-dom';
+import { Routes, Route, NavLink, Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { ConvexProvider, ConvexReactClient } from 'convex/react';
 import './survey.css';
-import Desk from './Desk';
-import FileCode from './FileCode';
-import { Archive, ArchiveDoc } from './Archive';
-import SurveyMap from './SurveyMap';
-import Report from './Report';
-import Agent from './Agent';
+import Seal from './Seal';
+import Home from './Home';
+import Submit from './Submit';
+import { Records, RecordPage } from './Records';
+import Cases from './Cases';
+import Participant from './Participant';
+import About from './About';
 
 const backendUrl = process.env.REACT_APP_SURVEY_CONVEX_URL;
 const client = backendUrl ? new ConvexReactClient(backendUrl) : null;
 
-let greeted = false;
-function greet() {
-  if (greeted || typeof console === 'undefined') return;
-  greeted = true;
-  // For the ones who open the console. There is nothing hidden in the code; look in the world.
-  console.log(
-    '%cTHE SURVEY%c\nField office terminal. Source is not ground.\nThe answers are not in this page. Walk the Earth.',
-    'font: bold 16px monospace; letter-spacing: .3em; color: #d9822b',
-    'font: 12px monospace; color: #9c9682',
-  );
-}
+const NAV = [
+  ['/survey', 'Home', true],
+  ['/survey/cases', 'Case Register'],
+  ['/survey/records', 'Records'],
+  ['/survey/submit', 'Submit a Code'],
+  ['/survey/about', 'About'],
+];
 
 export function SurveyShell({ children }) {
+  const { pathname } = useLocation();
   useEffect(() => {
-    greet();
-    const prev = document.body.style.background;
-    document.body.style.background = '#0d120f';
-    return () => {
-      document.body.style.background = prev;
-    };
-  }, []);
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return (
-    <div className="sv">
-      <a className="sv-skip" href="#sv-main">Skip to the page</a>
-      <header className="sv-head">
-        <Link to="/survey" className="sv-mast">
-          <span className="sv-mast__title">THE SURVEY</span>
-          <span className="sv-mast__sub">Commission for the Survey of the Earth · Field Office</span>
-        </Link>
-        <nav className="sv-nav" aria-label="Field office">
-          <NavLink end to="/survey">Desk</NavLink>
-          <NavLink to="/survey/file">File a code</NavLink>
-          <NavLink to="/survey/archive">Archive</NavLink>
-          <NavLink to="/survey/map">Map</NavLink>
-          <NavLink to="/survey/report">Report</NavLink>
+    <div className="cs">
+      <a className="cs-skip" href="#cs-main">
+        Skip to main content
+      </a>
+      <div className="cs-banner">Official website of the Commission for the Survey of the Earth</div>
+      <header className="cs-header">
+        <div className="cs-wrap cs-header__inner">
+          <Link to="/survey" className="cs-brand">
+            <Seal size={60} />
+            <span>
+              <span className="cs-brand__org">Commission for the Survey of the Earth</span>
+              <span className="cs-brand__prog">Discrepancy Research Program</span>
+            </span>
+          </Link>
+        </div>
+        <nav className="cs-nav" aria-label="Main">
+          <div className="cs-wrap">
+            {NAV.map(([to, label, end]) => (
+              <NavLink key={to} to={to} end={!!end}>
+                {label}
+              </NavLink>
+            ))}
+          </div>
         </nav>
       </header>
-      <main id="sv-main" className="sv-main">{children}</main>
-      <footer className="sv-foot">
-        <span>Set down what is there.</span>
-        <span>
-          Part of the <a href="https://github.com/pirut/mc-mods">Pirut Pack</a> · <Link to="/">jrbussard.com</Link>
-        </span>
+      <main id="cs-main" className="cs-main">
+        <div className="cs-wrap">{children}</div>
+      </main>
+      <footer className="cs-footer">
+        <div className="cs-wrap cs-footer__inner">
+          <div className="cs-footer__brand">
+            <Seal size={40} />
+            <span>Commission for the Survey of the Earth</span>
+          </div>
+          <nav aria-label="Footer">
+            <Link to="/survey/about">About the Program</Link>
+            <Link to="/survey/about#data">Data Handling</Link>
+            <a href="/">jrbussard.com</a>
+          </nav>
+        </div>
       </footer>
     </div>
   );
 }
 
-function Offline() {
+function Unavailable() {
   return (
-    <section className="sv-card sv-offline">
-      <h1>The line is down.</h1>
-      <p>The field office cannot be reached from this copy of the site. Its records are kept elsewhere.</p>
-      <p className="sv-dim">Builds without REACT_APP_SURVEY_CONVEX_URL show this page.</p>
+    <section className="cs-page">
+      <h1>Service Unavailable</h1>
+      <p>The case register is not available on this copy of the site.</p>
     </section>
   );
+}
+
+function OldParticipant() {
+  const { name } = useParams();
+  return <Navigate to={`/survey/participants/${encodeURIComponent(name)}`} replace />;
+}
+
+function OldRecord() {
+  const { slug } = useParams();
+  return <Navigate to={`/survey/records/${slug}`} replace />;
+}
+
+function KeepQuery({ to }) {
+  const { search } = useLocation();
+  return <Navigate to={to + search} replace />;
 }
 
 export default function SurveyRoot() {
   if (!client) {
     return (
       <SurveyShell>
-        <Offline />
+        <Unavailable />
       </SurveyShell>
     );
   }
@@ -88,20 +114,27 @@ export default function SurveyRoot() {
     <ConvexProvider client={client}>
       <SurveyShell>
         <Routes>
-          <Route index element={<Desk />} />
-          <Route path="file" element={<FileCode />} />
-          <Route path="archive" element={<Archive />} />
-          <Route path="archive/:slug" element={<ArchiveDoc />} />
-          <Route path="map" element={<SurveyMap />} />
-          <Route path="report" element={<Report />} />
-          <Route path="agent/:name" element={<Agent />} />
+          <Route index element={<Home />} />
+          <Route path="cases" element={<Cases />} />
+          <Route path="records" element={<Records />} />
+          <Route path="records/:slug" element={<RecordPage />} />
+          <Route path="submit" element={<Submit />} />
+          <Route path="report" element={<Navigate to="/survey/about#reports" replace />} />
+          <Route path="participants/:name" element={<Participant />} />
+          <Route path="about" element={<About />} />
+          {/* Earlier addresses. */}
+          <Route path="file" element={<KeepQuery to="/survey/submit" />} />
+          <Route path="map" element={<Navigate to="/survey/cases" replace />} />
+          <Route path="archive" element={<Navigate to="/survey/records" replace />} />
+          <Route path="archive/:slug" element={<OldRecord />} />
+          <Route path="agent/:name" element={<OldParticipant />} />
           <Route
             path="*"
             element={
-              <section className="sv-card">
-                <h1>No such room.</h1>
+              <section className="cs-page">
+                <h1>Page Not Found</h1>
                 <p>
-                  This office has no door here. <Link to="/survey">Back to the desk.</Link>
+                  The page you requested does not exist. <Link to="/survey">Return to the home page.</Link>
                 </p>
               </section>
             }
