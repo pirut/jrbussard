@@ -15,26 +15,39 @@ export async function setConfig(ctx: MutationCtx, name: string, value: unknown) 
 }
 
 export function isOpen(doc: Doc<'docs'>, now: number): boolean {
-  if (doc.declassifiedAt !== undefined) return true;
+  if (doc.declassifiedAt !== undefined) return doc.declassifiedAt <= now;
+  if (doc.notBefore !== undefined && doc.notBefore > now) return false;
   if (doc.unlock.kind === 'open') return true;
   if (doc.unlock.kind === 'date') return doc.unlock.at <= now;
   return false;
 }
 
+function day(at: number): string {
+  const d = new Date(at);
+  const m = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'][d.getUTCMonth()];
+  return `${m} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+
 /* What a locked file says about how it opens. */
 export function clearance(doc: Doc<'docs'>): string {
   if (doc.hint) return doc.hint;
+  const after = doc.notBefore !== undefined && doc.notBefore > Date.now() ? ` Not before ${day(doc.notBefore)}.` : '';
+  if (doc.kind === 'journal') {
+    // Journal pages never say which case they wait for: finding the next case is the puzzle.
+    if (doc.declassifiedAt !== undefined) return `Received. Released ${day(doc.declassifiedAt)}.`;
+    if (doc.unlock.kind === 'find') {
+      const n = doc.minFinders ?? 1;
+      return `Not yet received. Arrives when ${n === 1 ? 'someone logs' : `${n} participants have logged`} the case this page concerns.${after}`;
+    }
+    return `Not yet received.${after}`;
+  }
   switch (doc.unlock.kind) {
     case 'find':
       return `Released when case ${doc.unlock.sid} is logged.`;
     case 'count':
       return `Released when ${doc.unlock.n} cases have been logged.`;
     case 'date':
-      {
-      const d = new Date(doc.unlock.at);
-      const m = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'][d.getUTCMonth()];
-      return `Scheduled for release ${m} ${d.getUTCDate()}, ${d.getUTCFullYear()}.`;
-    }
+      return `Scheduled for release ${day(doc.unlock.at)}.`;
     case 'phrase':
       return 'Released on submission of a release phrase.';
     default:
@@ -52,16 +65,18 @@ export async function loggedCount(ctx: QueryCtx): Promise<number> {
 export async function declassify(ctx: MutationCtx, by: string, now: number, sidKey: string | null) {
   const logged = await loggedCount(ctx);
   const docs = await ctx.db.query('docs').collect();
+  const finders = sidKey === null ? 0 : ((await ctx.db.query('discrepancies').withIndex('by_key', (q) => q.eq('key', sidKey)).unique())?.finds ?? 0);
   const opened: string[] = [];
   for (const doc of docs) {
     if (doc.declassifiedAt !== undefined) continue;
     const u = doc.unlock;
     const earned =
-      (u.kind === 'find' && sidKey !== null && u.sid.toLowerCase() === sidKey) ||
+      (u.kind === 'find' && sidKey !== null && u.sid.toLowerCase() === sidKey && finders >= (doc.minFinders ?? 1)) ||
       (u.kind === 'count' && logged >= u.n);
     if (earned) {
-      await ctx.db.patch(doc._id, { declassifiedAt: now, declassifiedBy: by });
-      opened.push(doc.slug);
+      // Earned now, but a not-before date still holds it back until then.
+      await ctx.db.patch(doc._id, { declassifiedAt: Math.max(now, doc.notBefore ?? 0), declassifiedBy: by });
+      if ((doc.notBefore ?? 0) <= now) opened.push(doc.slug);
     }
   }
   return opened;

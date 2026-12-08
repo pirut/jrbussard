@@ -17,7 +17,8 @@ export function Records() {
       <h1>Records</h1>
       <p className="cs-lead">
         Commission records are released to the public when their release condition is met. A released record stays
-        public. Some records are not listed until they are released.
+        public. Some records are not listed until they are released. The clerk's day book from Field Office 7 is
+        catalogued separately as the <Link to="/survey/journal">field journal</Link>.
       </p>
       {files === undefined ? (
         <p className="cs-muted">Loading…</p>

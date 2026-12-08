@@ -20,6 +20,7 @@ discrepancy; a "record" is an archive file.
 | `/survey` | Home: totals, notices (the transmissions, which appear from their date), recent register entries, participants by cases logged. |
 | `/survey/cases` | Case register: dot map of logged cases, shaded squares (`signal_deg`) around released cases nobody has logged, and a table. |
 | `/survey/records`, `/survey/records/<slug>` | Records that release for everyone on a find, a total, a date or a phrase. Withheld ones show how they release; hidden ones are not listed. |
+| `/survey/journal` | Field journal: the Field Office 7 clerk's day book. One page per case, each released when its case is logged and pointing at the next case. Shut pages show as missing leaves without naming their case. |
 | `/survey/contact` | Contact form. Messages land in the operator console (Correspondence), with a place to keep an answer. Nothing is emailed yet. |
 | `/survey/participants/<name>` | One player's entries. |
 | `/survey/about` | The program, with redacted history. The redaction bars carry no text. |
@@ -61,10 +62,20 @@ POST https://www.jrbussard.com/survey/api/find
 ```
 
 The backend checks the code against `SURVEY_CODE_KEY` for that player and logs
-the find (201 `{"ok":true,"result":"logged","id":"001","rank":1}`, or 200 with
-`"already"`; 400 for a wrong code or name, 429 when flooded). Wrong codes are
+the find (201 `{"ok":true,"result":"logged","id":"001","rank":1,"opened":2,"journal":1}`,
+where `opened` counts records and journal pages the find released and `journal`
+how many were journal pages; or 200 with `"already"`; 400 for a wrong code or name, 429 when flooded). Wrong codes are
 rate limited per player. The key ships in the pack, so this keeps out typos and
 casual guessing, not a determined dataminer.
+
+### What a find releases
+
+A record or journal page with `unlock: find <id>` opens for everyone when the
+case is logged. Two more front-matter keys make the season harder to rush:
+`finders: <n>` needs that many different participants to have logged the case,
+and `not_before: <date>` holds the page shut until then even once it is earned
+(it opens on its own at that time). The content and its schedule live in the
+private pack (`survey-web/journal/`, see its README).
 
 ## Field reports
 
