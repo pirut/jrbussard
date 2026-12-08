@@ -146,6 +146,8 @@ export function readPack(pack) {
     }
   }
   const transmissions = (web.transmissions || []).map((t) => {
+    // A notice either has a date ("at") or appears when a case is first logged ("find").
+    if (typeof t.find === 'string' && t.find && typeof t.text === 'string') return { at: 0, text: t.text, sid: t.find };
     const at = Date.parse(t.at);
     if (Number.isNaN(at) || typeof t.text !== 'string') throw new Error(`bad transmission ${JSON.stringify(t)}`);
     return { at, text: t.text };

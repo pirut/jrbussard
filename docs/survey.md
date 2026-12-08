@@ -71,10 +71,12 @@ casual guessing, not a determined dataminer.
 ### What a find releases
 
 A record or journal page with `unlock: find <id>` opens for everyone when the
-case is logged. Two more front-matter keys make the season harder to rush:
-`finders: <n>` needs that many different participants to have logged the case,
-and `not_before: <date>` holds the page shut until then even once it is earned
-(it opens on its own at that time). The content and its schedule live in the
+case is logged (the same moment the mod grants the `survey:found`
+advancement). Season 1 progresses by discovery only, not by date. Two optional
+front-matter keys exist: `finders: <n>` needs that many different participants
+to have logged the case, and `not_before: <date>` holds an earned page until a
+date (season 1 uses neither). A notice in `web.json` can use `"find": "<id>"`
+instead of `"at"` to appear when that case is first logged. The content and its schedule live in the
 private pack (`survey-web/journal/`, see its README).
 
 ## Field reports
