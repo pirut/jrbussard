@@ -103,7 +103,10 @@ export const importContent = internalMutation({
       slugs.add(d.slug);
       const row = { ...d, phraseHash: d.unlock.kind === 'phrase' ? d.unlock.hash : undefined };
       const old = await ctx.db.query('docs').withIndex('by_slug', (q) => q.eq('slug', d.slug)).unique();
-      if (old) await ctx.db.replace(old._id, { ...row, declassifiedAt: old.declassifiedAt, declassifiedBy: old.declassifiedBy });
+      // Keep a release that has happened. A release still waiting on a date is dropped and
+      // earned again below, so a date taken out of the file stops holding the page.
+      const kept = old?.declassifiedAt !== undefined && old.declassifiedAt <= now;
+      if (old) await ctx.db.replace(old._id, { ...row, ...(kept ? { declassifiedAt: old.declassifiedAt, declassifiedBy: old.declassifiedBy } : {}) });
       else await ctx.db.insert('docs', row);
     }
     if (args.transmissions) {
@@ -210,5 +213,25 @@ export const list = internalQuery({
           return entry;
         }),
     };
+  },
+});
+
+/* Wipes play: every find, participant and release, so the register starts empty
+   (for clearing playtest finds before launch). Content, reports, messages and
+   portal entries stay. Run by hand: npx convex run admin:resetProgress '{"confirm":"reset"}' */
+export const resetProgress = internalMutation({
+  args: { confirm: v.literal('reset') },
+  handler: async (ctx) => {
+    let finds = 0;
+    let agents = 0;
+    for (const f of await ctx.db.query('finds').collect()) { await ctx.db.delete(f._id); finds++; }
+    for (const a of await ctx.db.query('agents').collect()) { await ctx.db.delete(a._id); agents++; }
+    for (const d of await ctx.db.query('discrepancies').collect()) {
+      await ctx.db.patch(d._id, { finds: 0, firstBy: undefined, firstAt: undefined });
+    }
+    for (const d of await ctx.db.query('docs').collect()) {
+      if (d.declassifiedAt !== undefined) await ctx.db.patch(d._id, { declassifiedAt: undefined, declassifiedBy: undefined });
+    }
+    return { finds, agents };
   },
 });

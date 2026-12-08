@@ -166,6 +166,16 @@ describe('field office', () => {
     expect(await open()).toEqual([true, true, true]);
   });
 
+  it('clears playtest progress on request', async () => {
+    const t = await setup();
+    await find(t, 'Steve', personalCode(KEY, '001', 'Steve'));
+    expect(await t.mutation(internal.admin.resetProgress, { confirm: 'reset' })).toEqual({ finds: 1, agents: 1 });
+    expect(await t.query(api.survey.status, {})).toMatchObject({ logged: 0, agents: 0 });
+    expect((await t.query(api.survey.journal, {}))[1]).toMatchObject({ open: false });
+    expect(await t.query(api.survey.doc, { slug: 'dome' })).toBeNull();
+    expect((await find(t, 'Steve', personalCode(KEY, '001', 'Steve'))).body).toMatchObject({ result: 'logged', rank: 1 });
+  });
+
   it('keeps finds across a re-import and opens files already earned', async () => {
     const t = await setup();
     await find(t, 'Steve', personalCode(KEY, '001', 'Steve'));
