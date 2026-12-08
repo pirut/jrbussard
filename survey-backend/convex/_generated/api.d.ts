@@ -11,8 +11,10 @@
 import type * as admin from "../admin.js";
 import type * as code from "../code.js";
 import type * as content from "../content.js";
+import type * as entryFormat from "../entryFormat.js";
 import type * as http from "../http.js";
 import type * as limits from "../limits.js";
+import type * as portal from "../portal.js";
 import type * as reportFormat from "../reportFormat.js";
 import type * as reports from "../reports.js";
 import type * as survey from "../survey.js";
@@ -27,8 +29,10 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   code: typeof code;
   content: typeof content;
+  entryFormat: typeof entryFormat;
   http: typeof http;
   limits: typeof limits;
+  portal: typeof portal;
   reportFormat: typeof reportFormat;
   reports: typeof reports;
   survey: typeof survey;

@@ -5,6 +5,8 @@
 import { anyApi } from 'convex/server';
 
 export const surveyApi = anyApi.survey;
+/* The operator console (survey-backend/convex/portal.ts). */
+export const portalApi = anyApi.portal;
 
 /* A ConvexError's own words, or a plain fallback. */
 export function errorText(err) {

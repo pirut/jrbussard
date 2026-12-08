@@ -20,6 +20,20 @@ describe('frontend and backend agree', () => {
     }
     expect(refs.length).toBeGreaterThanOrEqual(5);
   });
+
+  it('every portalApi name the console uses exists', () => {
+    const backend = readFileSync(resolve(__dirname, '../convex/portal.ts'), 'utf8');
+    const exported = new Set([...backend.matchAll(/export const (\w+)\s*=/g)].map((m) => m[1]));
+    const dir = resolve(__dirname, '../../src/survey/admin');
+    let n = 0;
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.js'))) {
+      for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/portalApi\.(\w+)/g)) {
+        n++;
+        expect(exported.has(m[1]), `${f} uses missing portal.${m[1]}`).toBe(true);
+      }
+    }
+    expect(n).toBeGreaterThanOrEqual(6);
+  });
 });
 
 describe('import script', () => {

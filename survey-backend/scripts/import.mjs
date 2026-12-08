@@ -94,8 +94,9 @@ export function readPack(pack) {
   const meta = web.discrepancies || {};
   const discrepancies = files.map((f) => {
     const e = JSON.parse(readFileSync(f, 'utf8'));
-    if (typeof e.id !== 'string' || typeof e.lat !== 'number' || typeof e.lon !== 'number') {
-      throw new Error(`${f}: needs id, lat and lon`);
+    const anchored = typeof e.anchor === 'string' && e.anchor !== '';
+    if (typeof e.id !== 'string' || (!anchored && (typeof e.lat !== 'number' || typeof e.lon !== 'number'))) {
+      throw new Error(`${f}: needs id, and lat and lon unless it has an anchor`);
     }
     const w = meta[e.id] || {};
     const staticCode = w.static_code ?? e.code;
@@ -104,8 +105,8 @@ export function readPack(pack) {
       season: typeof e.season === 'number' ? e.season : web.season ?? 1,
       released: w.released === true,
       entry: e,
-      lat: e.lat,
-      lon: e.lon,
+      ...(typeof e.lat === 'number' ? { lat: e.lat, lon: e.lon } : {}),
+      ...(anchored ? { anchor: e.anchor } : {}),
       title: w.title || `Discrepancy ${e.id}`,
       signalDeg: typeof w.signal_deg === 'number' ? w.signal_deg : 0,
       ...(staticCode ? { staticCode: String(staticCode) } : {}),

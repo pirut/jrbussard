@@ -4,7 +4,7 @@
    Codes, phrases and record texts live only in the backend's database,
    loaded from the private pack, so this public repository holds no answers. */
 
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, NavLink, Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { ConvexProvider, ConvexReactClient } from 'convex/react';
 import './survey.css';
@@ -15,6 +15,9 @@ import { Records, RecordPage } from './Records';
 import Cases from './Cases';
 import Participant from './Participant';
 import About from './About';
+
+/* The operator console has its own sign-in and client; see admin/AdminRoot.js. */
+const AdminRoot = lazy(() => import('./admin/AdminRoot'));
 
 const backendUrl = process.env.REACT_APP_SURVEY_CONVEX_URL;
 const client = backendUrl ? new ConvexReactClient(backendUrl) : null;
@@ -103,6 +106,16 @@ function KeepQuery({ to }) {
 }
 
 export default function SurveyRoot() {
+  const { pathname } = useLocation();
+  if (pathname === '/survey/admin' || pathname.startsWith('/survey/admin/')) {
+    return (
+      <Suspense fallback={<div style={{ padding: '2rem', fontFamily: 'sans-serif' }}>Loading…</div>}>
+        <Routes>
+          <Route path="admin/*" element={<AdminRoot />} />
+        </Routes>
+      </Suspense>
+    );
+  }
   if (!client) {
     return (
       <SurveyShell>

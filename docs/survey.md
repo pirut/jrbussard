@@ -26,6 +26,7 @@ discrepancy; a "record" is an archive file.
 | `/survey/list.json` | The remote list the Survey mod downloads (see below). |
 | `/survey/status.json` | `{"format":1,"logged":n,"released":n}`. |
 | `POST /survey/api/report` | Field reports, straight from the game (see below). There is no web form. |
+| `/survey/admin` | The operator console (see below). Sign-in required. |
 
 Old addresses (`/file`, `/map`, `/archive`, `/agent/<name>`) redirect.
 
@@ -86,10 +87,47 @@ name per 10 minutes. Read them with `npx convex run admin:reports --prod`.
   "discrepancies": [ { "id": "001", "lat": 0, "lon": 0, "kind": "sign", "payload": {} } ] }
 ```
 
-Only points marked `released` in `web.json`, in the mod's own file format, with
-`code` removed. Anyone can read it. Vercel serves it through
+Released points only: pack points marked `released` in `web.json`, and portal
+points released in the console. They are in the mod's own file format, with
+`code` removed. A point with an `anchor` may leave out `lat`/`lon`. Anyone can read it. Vercel serves it through
 `api/survey-feed.js` and caches it for five minutes; the function finds the
 backend from `SURVEY_CONVEX_SITE_URL`, or from `REACT_APP_SURVEY_CONVEX_URL`.
+
+## Operator console
+
+`/survey/admin` is where points are written, placed and released without
+touching the pack. It signs in with Clerk (the same app as the contact page),
+and the backend lets in only verified emails listed in `SURVEY_ADMIN_EMAILS`;
+every query and mutation checks again (`survey-backend/convex/portal.ts`).
+Anyone else gets "Sign in" or "Not an operator" and no data.
+
+- **Points**: a satellite map and a table of every point. Pack points are
+  shown read-only; the pack import owns them.
+- **Editing**: the mod's point format as a form (or raw JSON). Click the map to
+  set lat/lon, or put the point *inside another point* (`anchor` +
+  `anchor_offset`) so it is built there once that one is built, which is how
+  later rooms appear in the 001 library. Sites take shapes (box, cylinder,
+  ring, sphere, dome, cone; block mixes like `minecraft:sandstone,
+  minecraft:sand*3`; carve; decay; fill below), lecterns and shelves with
+  books written in place or named from the pack. A plan and section preview
+  shows sizes. Structure templates need files in the pack, so they stay there.
+- **Release / Withdraw** puts a point in `list.json` or takes it out. Servers
+  fetch the list every 30 minutes and build a point when a player comes near.
+  A built point stays built when withdrawn or edited. A released point can only
+  sit inside a released point (or a pack one).
+- **Field reports**: the reports from the game, with their logs; mark them read
+  or closed.
+
+Every entry is checked against the mod's limits before it saves
+(`convex/entryFormat.ts`): ids, ranges, 512 steps, offsets within ±1024, 4
+million blocks per shape, book titles of 32 characters, and so on.
+
+**Released points are public.** Anyone can read `list.json`, book text
+included. Keep anything that must stay secret out of released points, or put
+it in a pack book that the point only names.
+
+`npm run survey:import` never changes or prunes portal points, and stops if a
+pack point has the same id as one.
 
 ## Setting it up (once)
 
@@ -97,6 +135,7 @@ backend from `SURVEY_CONVEX_SITE_URL`, or from `REACT_APP_SURVEY_CONVEX_URL`.
    ```sh
    cd survey-backend
    npx convex dev --once --configure new --project survey-field-office   # makes the project, writes .env.local
+   npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<clerk frontend api> --prod   # see step 5
    npx convex deploy
    ```
 2. Set the code key on production, with the same value as the pack's
@@ -105,6 +144,12 @@ backend from `SURVEY_CONVEX_SITE_URL`, or from `REACT_APP_SURVEY_CONVEX_URL`.
 3. In Vercel, set `REACT_APP_SURVEY_CONVEX_URL` (Production and Preview) to the
    production deployment's `https://<name>.convex.cloud` URL, and redeploy.
 4. Load the content: `npm run survey:import -- --pack ../pirut-pack --prod`.
+5. For the console: `CLERK_JWT_ISSUER_DOMAIN` (step 1) is the same Clerk
+   Frontend API URL as the main site's; Convex won't push without it. Then
+   `npx convex env set SURVEY_ADMIN_EMAILS you@example.com --prod` (comma
+   separated for more than one).
+   Vercel needs `REACT_APP_CLERK_PUBLISHABLE_KEY`, which the contact page
+   already uses.
 
 A `git push` does not deploy `survey-backend/`; run `npm run survey:deploy`
 after changing it.

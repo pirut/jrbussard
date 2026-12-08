@@ -25,6 +25,17 @@ export default defineSchema({
     finds: v.number(),
     firstBy: v.optional(v.string()),
     firstAt: v.optional(v.number()),
+    /* Where it came from: the pack (npm run import) or the operator portal
+       (/survey/admin). Missing means the pack (rows from before the portal).
+       An import never overwrites or prunes a portal entry. */
+    origin: v.optional(v.union(v.literal('pack'), v.literal('portal'))),
+    /* The point it is built inside, if any (lowercased id). Its lat/lon above
+       are copied from the anchor so the map can show it. */
+    anchorKey: v.optional(v.string()),
+    /* Operator-only notes; never published. */
+    notes: v.optional(v.string()),
+    updatedAt: v.optional(v.number()),
+    updatedBy: v.optional(v.string()),
   })
     .index('by_key', ['key'])
     .index('by_static_code', ['staticCode']),

@@ -4,6 +4,7 @@ import { v } from 'convex/values';
 import { internalMutation, internalQuery } from './_generated/server';
 import { agentKey, ID_RE, tidyCode } from './code';
 import { declassify, setConfig } from './content';
+import { anchorChain } from './entryFormat';
 
 const unlock = v.union(
   v.object({ kind: v.literal('open') }),
@@ -25,8 +26,9 @@ export const importContent = internalMutation({
         season: v.number(),
         released: v.boolean(),
         entry: v.any(),
-        lat: v.number(),
-        lon: v.number(),
+        lat: v.optional(v.number()),
+        lon: v.optional(v.number()),
+        anchor: v.optional(v.string()),
         title: v.string(),
         signalDeg: v.number(),
         staticCode: v.optional(v.string()),
@@ -55,6 +57,23 @@ export const importContent = internalMutation({
       const key = d.sid.toLowerCase();
       if (seen.has(key)) throw new Error(`duplicate id ${d.sid} (ids are compared without case)`);
       seen.add(key);
+      const old = await ctx.db.query('discrepancies').withIndex('by_key', (q) => q.eq('key', key)).unique();
+      if (old?.origin === 'portal') {
+        throw new Error(`${d.sid} was made in the operator portal; rename one of them or delete the portal entry first`);
+      }
+    }
+    // Anchored points take their anchor's place on the map.
+    const where = new Map<string, { lat?: number; lon?: number; anchor?: string }>();
+    for (const d of await ctx.db.query('discrepancies').collect()) where.set(d.key, { lat: d.lat, lon: d.lon, anchor: d.anchorKey });
+    for (const d of args.discrepancies) where.set(d.sid.toLowerCase(), { lat: d.lat, lon: d.lon, anchor: d.anchor?.toLowerCase() });
+    const place = (key: string) => {
+      const chain = anchorChain(key, (k) => (where.has(k) ? where.get(k)!.anchor : null));
+      const root = where.get(chain[chain.length - 1])!;
+      if (root.lat === undefined || root.lon === undefined) throw new Error(`${key} has no lat/lon and no anchor with one`);
+      return { lat: root.lat, lon: root.lon };
+    };
+    for (const d of args.discrepancies) {
+      const key = d.sid.toLowerCase();
       const { code: _drop, ...entry } = (d.entry ?? {}) as Record<string, unknown>;
       const row = {
         sid: d.sid,
@@ -62,14 +81,16 @@ export const importContent = internalMutation({
         season: d.season,
         released: d.released,
         entry,
-        lat: d.lat,
-        lon: d.lon,
+        ...place(key),
+        anchorKey: d.anchor?.toLowerCase(),
         title: d.title,
         signalDeg: d.signalDeg,
         staticCode: d.staticCode ? tidyCode(d.staticCode) : undefined,
+        origin: 'pack' as const,
+        updatedAt: now,
       };
       const old = await ctx.db.query('discrepancies').withIndex('by_key', (q) => q.eq('key', key)).unique();
-      if (old) await ctx.db.replace(old._id, { ...row, finds: old.finds, firstBy: old.firstBy, firstAt: old.firstAt });
+      if (old) await ctx.db.replace(old._id, { ...row, finds: old.finds, firstBy: old.firstBy, firstAt: old.firstAt, notes: old.notes });
       else await ctx.db.insert('discrepancies', { ...row, finds: 0 });
     }
     const slugs = new Set<string>();
@@ -95,7 +116,8 @@ export const importContent = internalMutation({
   },
 });
 
-/* Removes discrepancies and files that are no longer in the pack. Their finds stay in the ledger. */
+/* Removes discrepancies and files that are no longer in the pack. Their finds
+   stay in the ledger. Entries made in the operator portal are left alone. */
 export const prune = internalMutation({
   args: { sids: v.array(v.string()), slugs: v.array(v.string()) },
   handler: async (ctx, args) => {
@@ -103,7 +125,7 @@ export const prune = internalMutation({
     const slugs = new Set(args.slugs);
     const removed: string[] = [];
     for (const d of await ctx.db.query('discrepancies').collect()) {
-      if (!sids.has(d.key)) { await ctx.db.delete(d._id); removed.push(d.sid); }
+      if (d.origin !== 'portal' && !sids.has(d.key)) { await ctx.db.delete(d._id); removed.push(d.sid); }
     }
     for (const d of await ctx.db.query('docs').collect()) {
       if (!slugs.has(d.slug)) { await ctx.db.delete(d._id); removed.push(d.slug); }
