@@ -131,6 +131,9 @@ pack point has the same id as one.
 
 ## Setting it up (once)
 
+Done on Dec. 8, 2026: Convex project `survey-field-office` (team scottbussardjr), dev `sensible-quail-811`, prod `affable-panda-480`, with `CLERK_JWT_ISSUER_DOMAIN`, `SURVEY_ADMIN_EMAILS` and `SURVEY_CODE_KEY` set on both, and `REACT_APP_SURVEY_CONVEX_URL` in Vercel. The steps below are for a rebuild.
+
+
 1. Create the Convex project and deploy:
    ```sh
    cd survey-backend
