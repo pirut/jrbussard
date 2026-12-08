@@ -114,7 +114,8 @@ describe('field office', () => {
   it('opens files by find and by phrase', async () => {
     const t = await setup();
     let arc = await t.query(api.survey.archive, {});
-    expect(arc.find((d: { serial: string }) => d.serial === 'S-001')).toMatchObject({ open: false });
+    expect(arc.some((d: { serial: string }) => d.serial === 'S-001')).toBe(false);
+    expect(arc.every((d: { open: boolean }) => d.open)).toBe(true);
     await find(t, 'Steve', personalCode(KEY, '001', 'Steve'));
     expect((await t.query(api.survey.doc, { slug: 'dome' }))?.body).toBe('found');
     expect(arc.some((d: { serial: string }) => d.serial === 'S-003')).toBe(false);
@@ -123,7 +124,7 @@ describe('field office', () => {
     expect(ph).toMatchObject({ result: 'phrase', slug: 'secret', first: true });
     arc = await t.query(api.survey.archive, {});
     expect(arc.find((d: { serial: string }) => d.serial === 'S-003')).toMatchObject({ open: true, slug: 'secret' });
-    expect(arc.find((d: { serial: string }) => d.serial === 'S-004')).toMatchObject({ open: false });
+    expect(arc.some((d: { serial: string }) => d.serial === 'S-004')).toBe(false);
     const ledger = await t.query(api.survey.agent, { name: 'steve' });
     expect(ledger?.finds.map((f: { sid: string }) => f.sid)).toEqual(['001']);
   });

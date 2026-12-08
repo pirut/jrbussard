@@ -16,14 +16,13 @@ export function Records() {
       <Breadcrumb trail={[['Records']]} />
       <h1>Records</h1>
       <p className="cs-lead">
-        Commission records are released to the public when their release condition is met. A released record stays
-        public. Some records are not listed until they are released. The clerk's day book from Field Office 7 is
+        Commission records are listed here once they are released. A released record stays public. The clerk's day book from Field Office 7 is
         catalogued separately as the <Link to="/survey/journal">field journal</Link>.
       </p>
       {files === undefined ? (
         <p className="cs-muted">Loading…</p>
       ) : files.length === 0 ? (
-        <p className="cs-muted">No records are listed.</p>
+        <p className="cs-muted">No records have been released.</p>
       ) : (
         <div className="cs-tablewrap">
           <table className="cs-table">

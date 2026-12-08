@@ -78,8 +78,8 @@ export const map = query({
   },
 });
 
-/* The archive index. Locked files show their serial and how they open; hidden ones are not listed until they
-   open, and unlisted ones never are (they are found only by their address). */
+/* The archive index: released files only. A file is not listed until it opens (JR, Dec 8), and unlisted ones
+   never are (they are found only by their address). */
 export const archive = query({
   args: {},
   handler: async (ctx) => {
@@ -87,7 +87,7 @@ export const archive = query({
     const docs = (await ctx.db.query('docs').collect()).filter((d) => d.kind !== 'journal');
     return docs
       .sort((a, b) => a.order - b.order || a.serial.localeCompare(b.serial))
-      .filter((d) => !d.unlisted && (!d.hidden || isOpen(d, now)))
+      .filter((d) => !d.unlisted && isOpen(d, now))
       .map((d) => {
         const open = isOpen(d, now);
         return {
