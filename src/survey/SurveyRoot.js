@@ -16,6 +16,7 @@ import Cases from './Cases';
 import Participant from './Participant';
 import About from './About';
 import Journal from './Journal';
+import { useSurveyIcons } from './useSurveyIcons';
 
 /* The operator console has its own sign-in and client; see admin/AdminRoot.js. */
 const AdminRoot = lazy(() => import('./admin/AdminRoot'));
@@ -34,6 +35,7 @@ const NAV = [
 
 export function SurveyShell({ children }) {
   const { pathname } = useLocation();
+  useSurveyIcons();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);

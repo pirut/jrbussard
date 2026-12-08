@@ -45,7 +45,7 @@ export function clearance(doc: Doc<'docs'>): string {
     case 'find':
       return `Released when case ${doc.unlock.sid} is logged.`;
     case 'count':
-      return `Released when ${doc.unlock.n} cases have been logged.`;
+      return doc.unlock.n === 1 ? 'Released when the first case has been logged.' : `Released when ${doc.unlock.n} cases have been logged.`;
     case 'date':
       return `Scheduled for release ${day(doc.unlock.at)}.`;
     case 'phrase':
