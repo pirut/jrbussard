@@ -15,7 +15,7 @@ const library = {
   kind: 'site',
   payload: {
     steps: [
-      { shape: 'dome', radius: 24, block: ['minecraft:sandstone', { block: 'minecraft:sand', weight: 3 }], decay: 0.2 },
+      { shape: 'dome', radius: 24, block: ['minecraft:sandstone', { block: 'minecraft:smooth_sandstone', weight: 3 }], decay: 0.2 },
       { shape: 'cylinder', radius: 20, height: 18, offset: [0, -20, 0], mode: 'carve' },
       { lectern: [0, -19, 0], facing: 'north', book: { title: 'Accession Register', author: 'CSE', pages: ['One', 'Two'] } },
       { shelf: [3, -19, 0], books: ['pack:catalogue'] },
@@ -53,6 +53,14 @@ describe('entry format', () => {
     expect(bad({ ...library, payload: { steps: [{ lectern: [0, 0, 0], book: { title: 'x'.repeat(33), pages: ['a'] } }] } })).toMatch(/title/);
     expect(bad({ ...library, payload: { steps: [{ shape: 'box', size: [1, 1, 1], block: 'Stone' }] } })).toMatch(/block id/);
     expect(bad({ ...library, payload: { steps: Array(513).fill({ shape: 'box', size: [1, 1, 1], block: 'minecraft:stone' }) } })).toMatch(/512/);
+  });
+
+  it('refuses decay on falling blocks', () => {
+    const step = (block: unknown) => ({ ...library, payload: { steps: [{ shape: 'box', size: [3, 3, 3], block, decay: 0.3 }] } });
+    expect(() => checkEntry(step('minecraft:sand'))).toThrow(/falling/);
+    expect(() => checkEntry(step(['minecraft:sandstone', { block: 'minecraft:gravel', weight: 2 }]))).toThrow(/gravel/);
+    expect(() => checkEntry(step('minecraft:red_concrete_powder'))).toThrow(/falling/);
+    expect(() => checkEntry(step('minecraft:sandstone'))).not.toThrow();
   });
 
   it('reads block states and mixes', () => {
@@ -115,6 +123,12 @@ describe('operator portal', () => {
     await expect(op.mutation(api.portal.save, { entry: library, title: 'dupe', signalDeg: 0 })).rejects.toThrow(/already/);
     await expect(op.mutation(api.portal.save, { entry: { ...child, id: 'lib-3', anchor: 'nope' }, title: 'x', signalDeg: 0 })).rejects.toThrow(/no point/);
     await expect(op.mutation(api.portal.remove, { sid: 'lib-1' })).rejects.toThrow(/Withdraw/);
+    // Anchored builds stay within Earth's loaded height around the root's base.
+    const deep = { id: 'lib-deep', kind: 'sign', anchor: 'lib-2', anchor_offset: [0, -120, 0], payload: { text: ['x'] } };
+    await expect(op.mutation(api.portal.save, { entry: deep, title: 'x', signalDeg: 0 })).rejects.toThrow(/-112/);
+    await op.mutation(api.portal.save, { entry: { ...deep, anchor_offset: [0, -90, 0] }, title: 'ok', signalDeg: 0 });
+    const tall = { id: 'lib-tall', kind: 'site', anchor: 'lib-1', anchor_offset: [0, 70, 0], payload: { steps: [{ shape: 'box', size: [2, 20, 2], block: 'minecraft:stone' }] } };
+    await expect(op.mutation(api.portal.save, { entry: tall, title: 'x', signalDeg: 0 })).rejects.toThrow(/\+79/);
     expect(await op.query(api.portal.codeFor, { sid: 'lib-1', player: 'Steve' })).toMatch(/^lib-1-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
   });
 

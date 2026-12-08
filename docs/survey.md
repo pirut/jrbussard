@@ -120,7 +120,11 @@ Anyone else gets "Sign in" or "Not an operator" and no data.
 
 Every entry is checked against the mod's limits before it saves
 (`convex/entryFormat.ts`): ids, ranges, 512 steps, offsets within ±1024, 4
-million blocks per shape, book titles of 32 characters, and so on.
+million blocks per shape, book titles of 32 characters, and so on. Two more
+rules come from Earth: no `decay` on sand, gravel or other falling blocks
+(holes under them drop whole columns and lag the server), and an anchored build
+stays within y −112 to +79 of its root point's base (Earth loads 96 blocks
+above and below a player).
 
 **Released points are public.** Anyone can read `list.json`, book text
 included. Keep anything that must stay secret out of released points, or put
