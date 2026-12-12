@@ -242,3 +242,13 @@ body:has(.cs) #root { height: auto; }
     linear-gradient(90deg, transparent 1.6rem, rgba(176, 58, 46, 0.45) 1.6rem, rgba(176, 58, 46, 0.45) calc(1.6rem + 1px), transparent calc(1.6rem + 1px)),
     repeating-linear-gradient(180deg, transparent 0, transparent calc(1.75rem - 1px), rgba(40, 80, 140, 0.14) calc(1.75rem - 1px), rgba(40, 80, 140, 0.14) 1.75rem); }
 }
+
+.cs-members { max-width: 46rem; }
+.cs-members .cs-member-notice { margin-top: 1rem; }
+.cs-thread { margin: 1rem 0; border: 1px solid var(--line); }
+.cs-thread summary { cursor: pointer; padding: 1rem; background: var(--navy); color: white; font-weight: 700; }
+.cs-thread summary span { display: inline-block; margin-left: 1rem; font-size: 0.85rem; font-weight: 400; }
+.cs-thread article { padding: 1rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.cs-thread article header { font-size: 0.9rem; color: var(--muted); }
+.cs-thread article p { margin: 0.65rem 0 0; }
+.cs-thread article:nth-of-type(even) { background: #f7f9fa; }
