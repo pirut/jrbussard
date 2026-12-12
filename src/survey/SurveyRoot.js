@@ -16,6 +16,7 @@ import Cases from './Cases';
 import Participant from './Participant';
 import About from './About';
 import Journal from './Journal';
+import Members from './Members';
 import { useSurveyIcons } from './useSurveyIcons';
 
 /* The operator console has its own sign-in and client; see admin/AdminRoot.js. */
@@ -133,6 +134,7 @@ export default function SurveyRoot() {
           <Route path="records" element={<Records />} />
           <Route path="records/:slug" element={<RecordPage />} />
           <Route path="journal" element={<Journal />} />
+          <Route path="members" element={<Members />} />
           <Route path="contact" element={<Contact />} />
           <Route path="submit" element={<Navigate to="/survey/records" replace />} />
           <Route path="report" element={<Navigate to="/survey/about#reports" replace />} />

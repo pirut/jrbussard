@@ -38,14 +38,14 @@ export default function About() {
       <h2 id="method">Method</h2>
       <p>
         Field work takes place inside a full-scale model of the Earth built from public elevation and land-cover data,
-        distributed to volunteers as the Pirut Pack. The model is compared against the reference survey; where the two
-        disagree, the Commission opens a case. Some cases were found by <R n={11} />. The Commission has not determined
+        distributed to volunteers as <em>The Survey</em> modpack. The Commission opens a case wherever the model
+        and the reference survey disagree. Some cases were found by <R n={11} />. The Commission has not determined
         the origin of the others.
       </p>
       <p>
-        A participant who reaches a case location receives a field code. The code is made for that participant's player
-        name and cannot be used by anyone else. The survey enters the case in the public register under that name at the
-        same time.
+        The modpack records a find automatically when a participant reaches a case. The player name and case
+        appear in the public register. No form or code is required. Compare the books found on site with the
+        field journal. Pages open in order for everyone as participants log cases.
       </p>
 
       <h2 id="organization">Organization</h2>
