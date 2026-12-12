@@ -4,6 +4,12 @@ import { AGENT_RE, agentKey, phraseHash } from './code';
 import { clearance, getConfig, isOpen, SEASON_DEFAULT, setConfig } from './content';
 import { hit } from './limits';
 
+// The first search box belongs to a site already shipped in the pack. Keep
+// its coordinates off the remote list. Only the public map and count use this.
+function onCaseMap(d: { released: boolean; origin?: string; season: number; sid: string; signalDeg: number }) {
+  return d.released || (d.origin === 'pack' && d.season === 1 && d.sid === '001' && d.signalDeg > 0);
+}
+
 /* The front page: totals, the newest logs and the broadcasts. */
 export const status = query({
   args: {},
@@ -27,7 +33,7 @@ export const status = query({
     return {
       season: await getConfig(ctx, 'season', SEASON_DEFAULT),
       logged: all.filter((d) => d.finds > 0).length,
-      released: all.filter((d) => d.released).length,
+      released: all.filter(onCaseMap).length,
       agents: agents.length,
       recent: recent.map((f) => ({
         sid: bySid.get(f.key)?.sid ?? f.key,
@@ -66,7 +72,7 @@ export const map = query({
         firstAt: d.firstAt ?? null,
       }));
     const signals = all
-      .filter((d) => d.finds === 0 && d.released && d.signalDeg > 0)
+      .filter((d) => d.finds === 0 && onCaseMap(d) && d.signalDeg > 0)
       .map((d) => {
         const s = d.signalDeg;
         // Snap to a grid so the box never centres on the point.
