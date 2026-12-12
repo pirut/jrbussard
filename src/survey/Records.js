@@ -16,8 +16,7 @@ export function Records() {
       <Breadcrumb trail={[['Records']]} />
       <h1>Records</h1>
       <p className="cs-lead">
-        Commission records are released to the public when their release condition is met. A released record stays
-        public. Some records are not listed until they are released. The clerk's day book from Field Office 7 is
+        The Office of Records lists public files and pending releases below. The clerk’s day book is
         catalogued separately as the <Link to="/survey/journal">field journal</Link>.
       </p>
       {files === undefined ? (
@@ -148,8 +147,7 @@ function PhraseForm() {
   return (
     <section className="cs-phrase" aria-labelledby="cs-phrase-h">
       <h2 id="cs-phrase-h">Release by phrase</h2>
-      <p>A phrase can release an archive record. To log a case, visit the site in <em>The Survey</em> modpack.
-        The game records your find automatically.</p>
+      <p>Enter the release phrase printed on a Commission document. This form applies to records only.</p>
       <form onSubmit={onSubmit} className="cs-form cs-form--inline" noValidate>
         <div className="cs-field">
           <label htmlFor="cs-phrase">Release phrase</label>
