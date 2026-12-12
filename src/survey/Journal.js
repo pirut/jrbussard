@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from 'convex/react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -22,6 +23,17 @@ export default function Journal() {
         A day book kept by the clerk of Field Office 7 after the office was closed. The Office of Records receives its
         pages one at a time, as participants log the cases they describe. Released pages are reproduced as received.
       </p>
+      {pages && (
+        <p className="cs-field-note">
+          {received === 0 ? (
+            <>Begin with <Link to="/survey/cases">Case 001</Link> in <em>The Survey</em> modpack.
+              The first find opens the first page for everyone.</>
+          ) : (
+            <>Compare each page with the books at the corresponding site in the game.{' '}
+              <Link to="/survey/cases">Return to the case register</Link>.</>
+          )}
+        </p>
+      )}
       {pages === undefined ? (
         <p className="cs-muted">Loading…</p>
       ) : pages.length === 0 ? (

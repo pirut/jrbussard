@@ -38,11 +38,22 @@ export default function Cases() {
       <Breadcrumb trail={[['Case Register']]} />
       <h1>Case Register</h1>
       <p className="cs-lead">
-        A case appears on the map once a participant has reached it. Shaded squares mark cases on the
-        public list that no one has logged yet; each square contains one case location.
+        Start with Case 001 in <em>The Survey</em> modpack. A shaded square gives the search area.
+        The location may be anywhere inside it. A dot marks a place someone has reached.
       </p>
+      <div className="cs-field-note" role="status">
+        {!m ? 'Checking the register…' : m.found.some((f) => f.sid === '001') ? (
+          <>Case 001 has been logged. Compare the books you find in the game with the{' '}
+            <Link to="/survey/journal">field journal</Link> for your next lead.</>
+        ) : m.signals.length ? (
+          <>Case 001 · Look for twelve rings. When you reach the case, the pack records your find
+            automatically. No code is required.</>
+        ) : (
+          <>No search area is posted. Check the <Link to="/survey">field instructions</Link> before setting out.</>
+        )}
+      </div>
       <figure className="cs-map">
-        <svg viewBox="0 0 360 180" role="img" aria-label="Map of logged cases">
+        <svg viewBox="0 0 360 180" role="group" aria-label="Case search areas and logged locations">
           <rect width="360" height="180" className="cs-map__sea" />
           {[-60, -30, 0, 30, 60].map((lat) => (
             <line key={`la${lat}`} x1="0" x2="360" y1={90 - lat} y2={90 - lat} className="cs-map__grid" />
@@ -90,17 +101,30 @@ export default function Cases() {
         </figcaption>
       </figure>
 
+      {m && m.signals.length > 0 && (
+        <details className="cs-entries">
+          <summary>Search area bounds <span>Approximate map grid</span></summary>
+          <ul>
+            {m.signals.map((s, i) => (
+              <li key={i} className="cs-mono">
+                {latLon(s.lat0, s.lon0)} to {latLon(s.lat0 + s.size, s.lon0 + s.size)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {chosen && (
         <div className="cs-alert cs-alert--info" role="status">
           <h2>
-            Case {chosen.sid}: {chosen.title}
+            Case {chosen.sid} · {chosen.title}
           </h2>
           <p>
             {latLon(chosen.lat, chosen.lon)}. Season {chosen.season}. Logged by {chosen.finds} participant
             {chosen.finds === 1 ? '' : 's'}
             {chosen.firstBy && (
               <>
-                ; first logged by{' '}
+                . First logged by{' '}
                 <Link to={`/survey/participants/${encodeURIComponent(chosen.firstBy)}`}>{chosen.firstBy}</Link> on{' '}
                 {date(chosen.firstAt)}
               </>

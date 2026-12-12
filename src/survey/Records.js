@@ -148,7 +148,8 @@ function PhraseForm() {
   return (
     <section className="cs-phrase" aria-labelledby="cs-phrase-h">
       <h2 id="cs-phrase-h">Release by phrase</h2>
-      <p>Some records are released when their release phrase is entered here.</p>
+      <p>A phrase can release an archive record. To log a case, visit the site in <em>The Survey</em> modpack.
+        The game records your find automatically.</p>
       <form onSubmit={onSubmit} className="cs-form cs-form--inline" noValidate>
         <div className="cs-field">
           <label htmlFor="cs-phrase">Release phrase</label>
