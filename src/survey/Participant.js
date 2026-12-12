@@ -16,7 +16,8 @@ export default function Participant() {
       <section className="cs-page">
         <Breadcrumb trail={[['Participants'], [name]]} />
         <h1>{name}</h1>
-        <p>No cases are logged under this name.</p>
+        <p>No cases are logged under this name. An entry appears after the first visit.</p>
+        <p><Link to="/survey/cases">View the case register</Link> · <Link to="/survey">Look up another name</Link></p>
       </section>
     );
   }
@@ -53,7 +54,7 @@ export default function Participant() {
         </table>
       </div>
       <p className="cs-more">
-        <Link to="/survey/cases">View the case register</Link>
+        <Link to="/survey/cases">View the case register</Link> · <Link to="/survey/journal">Read the field journal</Link>
       </p>
     </section>
   );

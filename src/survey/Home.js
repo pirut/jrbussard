@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from 'convex/react';
 import { surveyApi } from './api';
 import { useTitle } from './useTitle';
@@ -9,68 +9,57 @@ import { date, ordinal } from './format';
 const packUrl = process.env.REACT_APP_SURVEY_PACK_URL;
 
 export default function Home() {
-  useTitle('');
+  useTitle('Field assignments');
+  const navigate = useNavigate();
   const s = useQuery(surveyApi.status, {});
+
+  function lookUp(event) {
+    event.preventDefault();
+    const name = event.currentTarget.elements.namedItem('participant').value.trim();
+    navigate(`/survey/participants/${encodeURIComponent(name)}`);
+  }
+
   return (
     <>
-      <section className="cs-hero cs-briefing">
-        <div>
-          <p className="cs-eyebrow">Field instructions{s && ` · Season ${s.season}`}</p>
-          <h1>Begin with Case 001</h1>
+      <div className="cs-office">
+        <section aria-labelledby="cs-assignment">
+          <p className="cs-eyebrow">Initial assignment</p>
+          <h1 id="cs-assignment">Case 001</h1>
           <p className="cs-lead">
-            The Commission made a full-scale copy of the Earth. At Place 001, the copy and the ground disagree.
-            We need a second reading.
+            Walk the area marked in the register. If you hear anything, note the time and where you were standing.
           </p>
-          <div className="cs-hero__actions">
-            <Link className="cs-btn" to="/survey/cases">View the case register</Link>
-            <Link className="cs-btn cs-btn--outline" to="/survey/journal">Read the field journal</Link>
-          </div>
+          <p>Compare your observations with the <Link to="/survey/journal">field journal</Link> on your return.</p>
+          <Link className="cs-btn" to="/survey/cases">View the case register</Link>
+        </section>
+
+        <section className="cs-lookup" aria-labelledby="cs-lookup-title">
+          <h2 id="cs-lookup-title">Participant records</h2>
+          <p>Find the visits filed under a participant’s name.</p>
+          <form onSubmit={lookUp}>
+            <label htmlFor="cs-participant">Player name</label>
+            <div className="cs-lookup-row">
+              <input id="cs-participant" name="participant" required pattern="[A-Za-z0-9_]{3,16}"
+                title="Use 3 to 16 letters, numbers or underscores." maxLength={16}
+                autoComplete="off" autoCapitalize="none" spellCheck={false} />
+              <button className="cs-btn cs-btn--outline" type="submit">Look up</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <section className="cs-equipment" aria-labelledby="cs-equipment-title">
+        <h2 id="cs-equipment-title">Field equipment</h2>
+        <div>
+          <p>
+            {packUrl ? <a href={packUrl}>Download The Survey modpack</a> : <>Use <em>The Survey</em> modpack</>}{' '}
+            and create an Earth world. Use <strong>Customize</strong> to choose your starting point.
+          </p>
+          <p className="cs-muted">Visits are logged automatically. Your player name and recorded cases are public.</p>
         </div>
-        <aside className="cs-dispatch" aria-label="Extract from File 001">
-          <p className="cs-eyebrow">File 001 &nbsp; / &nbsp; Reel 8</p>
-          <blockquote>“The operator has since been reassigned and his desk is in order.”</blockquote>
-          <a href="https://www.youtube.com/shorts/ERTn5e7fn_Y">Watch the operator’s report</a>
-        </aside>
       </section>
 
-      <section className="cs-instructions" aria-labelledby="cs-how">
-        <h2 id="cs-how">How to take a reading</h2>
-        <ol>
-          <li>
-            <strong>Check the map</strong>
-            Look for the rings inside the shaded area. A dot means someone has already logged the case.
-          </li>
-          <li>
-            <strong>Visit the site in the game</strong>
-            Create an Earth world in <em>The Survey</em> modpack.
-            The pack logs your visit automatically under your public player name.
-          </li>
-          <li>
-            <strong>Compare both accounts</strong>
-            Read the books you find in the game alongside the field journal here. Each new page opens for everyone,
-            in order, as cases are logged.
-          </li>
-        </ol>
-        {packUrl && <p><a className="cs-btn" href={packUrl}>Get The Survey modpack</a></p>}
-      </section>
-
-      <dl className="cs-stats">
-        <div>
-          <dt>Cases logged</dt>
-          <dd>{s ? s.logged : '–'}</dd>
-        </div>
-        <div>
-          <dt>Cases on the public list</dt>
-          <dd>{s ? s.released : '–'}</dd>
-        </div>
-        <div>
-          <dt>Field participants</dt>
-          <dd>{s ? s.agents : '–'}</dd>
-        </div>
-      </dl>
-
-      <details className="cs-entries">
-        <summary>Notices and recent entries <span>May reveal case details</span></summary>
+      <details className="cs-entries cs-office-log">
+        <summary>Notices and recent entries</summary>
         <div className="cs-grid">
           <section className="cs-section" aria-labelledby="cs-notices">
             <h2 id="cs-notices">Notices</h2>
@@ -132,31 +121,34 @@ export default function Home() {
       </details>
 
       {s && s.board.length > 0 && (
-        <section className="cs-section" aria-labelledby="cs-board">
-          <h2 id="cs-board">Participants by Cases Logged</h2>
-          <div className="cs-tablewrap">
-            <table className="cs-table cs-table--narrow">
-              <thead>
-                <tr>
-                  <th scope="col">Participant</th>
-                  <th scope="col" className="cs-num">
-                    Cases
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.board.map((b) => (
-                  <tr key={b.name}>
-                    <td>
-                      <Link to={`/survey/participants/${encodeURIComponent(b.name)}`}>{b.name}</Link>
-                    </td>
-                    <td className="cs-num">{b.finds}</td>
+        <details className="cs-entries cs-office-log">
+          <summary>Participant totals <span>{s.agents} registered</span></summary>
+          <section className="cs-section" aria-labelledby="cs-board">
+            <h2 id="cs-board">Cases by participant</h2>
+            <div className="cs-tablewrap">
+              <table className="cs-table cs-table--narrow">
+                <thead>
+                  <tr>
+                    <th scope="col">Participant</th>
+                    <th scope="col" className="cs-num">
+                      Cases
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </thead>
+                <tbody>
+                  {s.board.map((b) => (
+                    <tr key={b.name}>
+                      <td>
+                        <Link to={`/survey/participants/${encodeURIComponent(b.name)}`}>{b.name}</Link>
+                      </td>
+                      <td className="cs-num">{b.finds}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </details>
       )}
     </>
   );

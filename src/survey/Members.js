@@ -26,7 +26,7 @@ export default function Members() {
       if (response.status === 401) {
         setNotice('That entry does not match the membership card.');
       } else if (response.status === 403) {
-        setNotice('The members’ archive is still sealed.');
+        setNotice('The reading copy is currently unavailable.');
       } else {
         if (!response.ok) throw new Error();
         const result = await response.json();
@@ -63,8 +63,8 @@ export default function Members() {
         </>
       ) : (
         <>
-          <p className="cs-lead">Use the shared details on the membership card in the series.
-            Please keep personal passwords out of this form.</p>
+          <p className="cs-lead">Enter the details printed on your association card.
+            Please do not use a personal password.</p>
           <form className="cs-form" autoComplete="off" onSubmit={openArchive}>
             <div className="cs-field">
               <label htmlFor="cs-member">Member name</label>
@@ -79,7 +79,7 @@ export default function Members() {
           </form>
         </>
       )}
-      <p><Link to="/survey">Return to field instructions</Link></p>
+      <p><Link to="/survey">Return to field assignments</Link></p>
     </section>
   );
 }

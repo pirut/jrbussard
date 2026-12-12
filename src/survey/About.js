@@ -38,14 +38,12 @@ export default function About() {
       <h2 id="method">Method</h2>
       <p>
         Field work takes place inside a full-scale model of the Earth built from public elevation and land-cover data,
-        distributed to volunteers as <em>The Survey</em> modpack. The Commission opens a case wherever the model
-        and the reference survey disagree. Some cases were found by <R n={11} />. The Commission has not determined
-        the origin of the others.
+        issued to field participants as <em>The Survey</em> modpack. The Commission opens a case wherever the
+        model and the reference survey disagree.
       </p>
       <p>
-        The modpack records a find automatically when a participant reaches a case. The player name and case
-        appear in the public register. No form or code is required. Compare the books found on site with the
-        field journal. Pages open in order for everyone as participants log cases.
+        Field visits are recorded automatically and filed in order. Participants compare the books held on site
+        with the clerk’s journal. The Office of Records makes each new page available to all participants.
       </p>
 
       <h2 id="organization">Organization</h2>
@@ -90,9 +88,8 @@ export default function About() {
 
       <h2 id="records">Records</h2>
       <p>
-        Records are released when a stated condition is met: a case is logged, a number of cases have been logged, a
-        date passes, or a release phrase is submitted. Release phrases appear in Commission material. The Office of
-        Records does not publish them.
+        Each record has its own release terms. The Office of Records files field reports in the order received.
+        Some documents require a release phrase from earlier correspondence.
       </p>
 
       <h2 id="reports">Reports</h2>
@@ -104,9 +101,9 @@ export default function About() {
 
       <h2 id="data">Data Handling</h2>
       <p>
-        The register stores the player name, the case and the time of each submission; player names and logged cases are
-        public. Reports are kept with the details the participant chose to send. The site uses no accounts and no
-        cookies. The last player name entered is remembered in this browser only.
+        The register publishes the player name, case and time of each visit. Reports are kept with the details
+        the participant chose to send. Looking up a name requires no personal account.
+        Field notes are stored only in the current browser. Delete the text to remove the stored copy.
       </p>
 
     </article>

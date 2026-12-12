@@ -4,6 +4,7 @@ import { useQuery } from 'convex/react';
 import { surveyApi } from './api';
 import { useTitle } from './useTitle';
 import Breadcrumb from './Breadcrumb';
+import FieldNotes from './FieldNotes';
 import { LAND, LAND_COLS, LAND_ROWS } from './landmask';
 import { date, latLon } from './format';
 
@@ -38,18 +39,16 @@ export default function Cases() {
       <Breadcrumb trail={[['Case Register']]} />
       <h1>Case Register</h1>
       <p className="cs-lead">
-        Start with Case 001 in <em>The Survey</em> modpack. A shaded square gives the search area.
-        The location may be anywhere inside it. A dot marks a place someone has reached.
+        Shaded squares indicate search areas. Select a dot or a title in the register to inspect a recorded visit.
       </p>
       <div className="cs-field-note" role="status">
         {!m ? 'Checking the register…' : m.found.some((f) => f.sid === '001') ? (
-          <>Case 001 has been logged. Compare the books you find in the game with the{' '}
-            <Link to="/survey/journal">field journal</Link> for your next lead.</>
+          <>Case 001 is on file. For subsequent assignments, consult the{' '}
+            <Link to="/survey/journal">field journal</Link> and the books held on site.</>
         ) : m.signals.length ? (
-          <>Case 001 · Look for twelve rings. When you reach the case, the pack records your find
-            automatically. No code is required.</>
+          <>Case 001 · Record any sound you hear before entering the site.</>
         ) : (
-          <>No search area is posted. Check the <Link to="/survey">field instructions</Link> before setting out.</>
+          <>No search area is posted. <Link to="/survey">Return to field assignments</Link>.</>
         )}
       </div>
       <figure className="cs-map">
@@ -100,6 +99,7 @@ export default function Cases() {
           approximate area
         </figcaption>
       </figure>
+      <FieldNotes />
 
       {m && m.signals.length > 0 && (
         <details className="cs-entries">
@@ -120,7 +120,7 @@ export default function Cases() {
             Case {chosen.sid} · {chosen.title}
           </h2>
           <p>
-            {latLon(chosen.lat, chosen.lon)}. Season {chosen.season}. Logged by {chosen.finds} participant
+            {latLon(chosen.lat, chosen.lon)}. Logged by {chosen.finds} participant
             {chosen.finds === 1 ? '' : 's'}
             {chosen.firstBy && (
               <>
