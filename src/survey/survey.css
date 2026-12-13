@@ -271,3 +271,16 @@ body:has(.cs) #root { height: auto; }
   color: var(--ink);
   font: 1rem/1.7 var(--mono);
 }
+
+.cs-transfers { border-top: 1px solid var(--line); margin: 2rem 0; max-width: 38rem; }
+.cs-transfers summary { color: var(--muted); font-size: 0.95rem; padding: 0.85rem 0; cursor: pointer; }
+.cs-transfers label { display: block; font-weight: 700; font-size: 0.9rem; }
+.cs-transfers select { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--muted);
+  max-width: 100%; padding: 0.55rem 0.65rem; margin-top: 0.2rem; }
+.cs-receipt { margin: 1rem 0 0.45rem; padding: 1rem 1.25rem; border: 1px solid #d9d4c6;
+  background: #faf8f0; min-height: 9rem; font: 1.05rem/1.55 var(--serif); }
+.cs-receipt-head { color: #504c40; font: 0.82rem/1.5 var(--mono); text-transform: uppercase;
+  padding-bottom: 0.5rem; border-bottom: 1px solid #d9d4c6; }
+.cs-receipt p:last-child { margin-bottom: 0; }
+.cs-receipt a { display: inline-block; margin-top: 0.5rem; font: 0.95rem/1.5 var(--sans); }
+.cs-transfers .cs-linkbtn { padding: 0.6rem 0; font-size: 0.95rem; }

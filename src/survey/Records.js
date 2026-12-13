@@ -61,7 +61,66 @@ export function Records() {
         </div>
       )}
       <PhraseForm />
+      <TransferReceipts />
     </section>
+  );
+}
+
+const receipts = [
+  {
+    ref: '4/116',
+    item: 'Instrument cases',
+    front: 'Two leather cases, empty. One strap missing.',
+    back: <>Strap returned loose with the second case. Entered twice in error.</>,
+  },
+  {
+    ref: '4/117',
+    item: 'Personal effects',
+    front: 'One small brass key in a pay envelope. The word “DESK” is written on the front.',
+    back: (
+      <>
+        Please leave the green thread on it. That’s how June knows which one it is.
+        <br />
+        <Link to="/survey/members" rel="nofollow">Correspondence, 19 March 1999</Link>
+      </>
+    ),
+  },
+  {
+    ref: '4/118',
+    item: 'Office supplies',
+    front: 'One box of carbon paper and two unopened packets of index cards.',
+    back: <>Issued to the typing pool. No receipt required.</>,
+  },
+];
+
+function TransferReceipts() {
+  const [index, setIndex] = useState(0);
+  const [reverse, setReverse] = useState(false);
+  const receipt = receipts[index];
+  return (
+    <details className="cs-transfers">
+      <summary>Transfer receipts</summary>
+      <label htmlFor="cs-receipt">Receipt</label>
+      <select
+        id="cs-receipt"
+        value={index}
+        onChange={(event) => {
+          setIndex(Number(event.target.value));
+          setReverse(false);
+        }}
+      >
+        {receipts.map((r, i) => (
+          <option key={r.ref} value={i}>{r.ref} · {r.item}</option>
+        ))}
+      </select>
+      <div className="cs-receipt" aria-live="polite" aria-atomic="true">
+        <p className="cs-receipt-head">Field Office 7 · {receipt.ref} · {reverse ? 'Reverse' : 'Front'}</p>
+        <p>{reverse ? receipt.back : receipt.front}</p>
+      </div>
+      <button type="button" className="cs-linkbtn" onClick={() => setReverse((side) => !side)}>
+        {reverse ? 'View front' : 'View reverse'}
+      </button>
+    </details>
   );
 }
 
