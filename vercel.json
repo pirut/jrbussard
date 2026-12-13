@@ -18,6 +18,10 @@
     ],
     "headers": [
         {
+            "source": "/survey/members/:path*",
+            "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }]
+        },
+        {
             "source": "/contact",
             "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
         },

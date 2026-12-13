@@ -79,7 +79,7 @@ export default function About() {
             <tr>
               <td>Field Office 7</td>
               <td>
-                Closed in <R n={4} />. <R n={26} />
+                Closed in <R n={4} />. <R n={26} /> Personal effects, transfer receipt 4/117 (see reverse).
               </td>
             </tr>
           </tbody>

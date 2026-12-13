@@ -63,8 +63,9 @@ export default function Members() {
         </>
       ) : (
         <>
-          <p className="cs-lead">Enter the details printed on your association card.
-            Please do not use a personal password.</p>
+          <p className="cs-lead">The association keeps a reading copy of the old discussion board.
+            All threads are closed to new replies.</p>
+          <p>Use the details on your association card. Please do not use a personal password.</p>
           <form className="cs-form" autoComplete="off" onSubmit={openArchive}>
             <div className="cs-field">
               <label htmlFor="cs-member">Member name</label>
