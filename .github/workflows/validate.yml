@@ -22,6 +22,8 @@ jobs:
       - run: npm run prayer:test
       - run: npm run survey:check
       - run: npm run survey:test
+      - run: npm run grubs:check
+      - run: npm run grubs:test
       - run: npm ci --prefix nest-backend --no-audit --no-fund
       - run: npm run nest:check
       - run: npm run nest:test

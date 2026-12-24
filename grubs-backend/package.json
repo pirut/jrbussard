@@ -1,0 +1,13 @@
+{
+  "name": "grubs-board-backend",
+  "private": true,
+  "scripts": {
+    "dev": "convex dev",
+    "deploy": "convex deploy",
+    "check": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "convex": "^1.42.3"
+  }
+}
